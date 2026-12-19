@@ -1,0 +1,21 @@
+{
+  "key": "body-phrase-probe",
+  "name": "Body-text phrase with the topic's title words excluded",
+  "task_kinds": [
+    "paper-discovery"
+  ],
+  "when": "title and abstract vocabulary keeps returning rows already held, and the sought works use the topic inside an argument about something else, so their titles do not name it",
+  "shape": "\"<a phrase a relevant paper writes in its running text: a quoted passage of the source, a citation form such as Fabian 1983, a term of art>\" <one context term> -intitle:<each title word of the topic> — Scholar matches full text; the -intitle: exclusions remove what title queries already return",
+  "ingredients": [
+    "passages and terms of art read in the snippets and abstracts of the papers already found",
+    "the citation forms of the anchor works",
+    "the topic's own title words, for the exclusions"
+  ],
+  "yields": "relevant works whose titles are about something else; on three finished runs 3 of 144 new relevant papers were common to these probes and to plain queries",
+  "misses": "nothing comes back when the phrase is too long or too exact (4 of 36 probes returned no rows); yield per query equals a plain query's (2.0 against 2.0), so it widens the set and does not deepen it",
+  "origin": "gs_revamp probe A/B 2026-12-19 on agent_ead79d34a8, agent_a51dacecbe, agent_6ed6b357dd: 12 probes and 12 plain queries per run, written by one model from the finished run's head and gaps, new rows judged by an independent model; new relevant papers 71 against 73 overall, 12 against 2 on the narrow Hegel run",
+  "owner": "gs-revamp",
+  "version": "2026-12-19",
+  "evidence": [],
+  "note": ""
+}
