@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added (2026-12-23, reading engines without moves)
+- `conceptual_reading`, `dialectical_reading`, `evidential_reading`: one expert request each in the four steps ([definitions](src/operationalizations/definitions/), [reading_composer.py](src/stages/reading_composer.py)); in the purpose catalogue and as recipes. `ReadingSpec.moves` is optional.
+- [readings_on_subscription.py](scripts/readings_on_subscription.py): tries a reading engine on the Claude login.
+
+### Changed (2026-12-23)
+- The check looks for the author's own references before a reading says something was left undone ([reading_blocks.yaml](src/operationalizations/reading_blocks.yaml)).
+
 ### Added (2026-12-22, the reading shape)
 - `genealogical_reading` and `logical_reading`: a question and moves, run as draft, independent second reader, check, revision ([reading_runner.py](src/executor/reading_runner.py), [reading_composer.py](src/stages/reading_composer.py), [reading_blocks.yaml](src/operationalizations/reading_blocks.yaml)). Offered in the purpose catalogue and as two recipes. The older genealogy and logic engines and the `intellectual_genealogy` workflow are unchanged. Study: [RESULTS.md](communications/study/reading_engines_2026_12_22/RESULTS.md). Tests: `tests/test_reading_shape_2026_12_22.py`, which compares every prompt with the one the study sent.
 - A method can set its own thinking effort ([output_budget.py](src/executor/output_budget.py), [engine_runner.py](src/executor/engine_runner.py)). The house default is unchanged: in sync mode it runs Claude without thinking.

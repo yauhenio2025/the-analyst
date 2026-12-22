@@ -76,3 +76,21 @@ Its main objections, checked against Márkus:
 - *Both treat as open a programme Márkus pursued elsewhere*: **holds, and is worse than the verdict says.** The 2011 chapter, one of the four supplied texts, refers in a footnote to "Why is There No Hermeneutics of Natural Sciences?" (Science in Context 1987, republished in the same volume). Sections 46-47 of that essay explain the norms of science from how the practice is historically constituted, against both relativism and universal anthropology. No Márkus reading or intermediate step in held1 (plain1, engine4, plain4) or held2 mentions it.
 
 For the design: when a reading says an author left something undone, the check should look for the author's own references to other work in the supplied texts, and otherwise limit the claim to those texts.
+
+## The check follows the author's own references (22-23 Dec)
+
+One line was added to the check: where a claim says the author left something undone, look for the author's own references to other work on it, notes included, and otherwise limit the claim to the supplied text. The check and the revision were run again over the held1 and held2 Márkus drafts and findings, on the Claude login. **Both checks now find note 37** and limit the claim; neither finished essay calls the programme undeveloped without qualification, and held2 names the paper. These are the texts the fault was found on, so this shows the line works there and nothing about other texts. The two essays run to about 3,800 and 3,400 words. They were not judged against the earlier ones.
+
+## Three engines without moves (23 Dec)
+
+`conceptual_reading`, `dialectical_reading` and `evidential_reading` are one expert request each, run in the four steps with the study's plain second reader (`plain4`). Each was run once through the service's `run_reading` on the Claude login, then compared with its own one-shot draft by Sonnet 5.6 in both orders:
+
+| engine | text | verdict | quotes in the findings list |
+|---|---|---|---|
+| conceptual | Elling 2025 | won (slight, slight) | 24 of 24 found |
+| dialectical | Zambrana 2025 | won (slight, slight) | 21 of 21 found |
+| evidential | Riley, Privilege and Property (Austrian Lombardy) | won (clear, clear) | 20 of 20 found |
+
+**What this is worth**: one text and one judge each, no tuning; Elling and Zambrana had been used earlier with other engines. It shows the steps carry over, not how large the gain is. The engines were not compared with the older engines on the same subjects (`concept_evolution`, `dialectical_structure`, `argument_architecture`), which are unchanged. Slip seen in reading: the evidential essay repeats the draft's "large tenants" where the article has "larger middle tenants".
+
+Cost: nothing billed; these runs used the Claude subscription (`scripts/readings_on_subscription.py`).
