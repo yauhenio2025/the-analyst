@@ -1,0 +1,43 @@
+# Results on the unseen texts (22 Dec 2026)
+
+Rules, freeze and amendments: `PLAN.md`. Frozen version: commit 1341975. Texts not used in the design: Chen 2025 and Elling 2025 (logic); an article on Hegel's Concept of the Concept 2026, Castoriadis x3 and Márkus on ideology x4 (genealogy).
+
+A win needs the same winner in both reading orders. `held1` and `held2` are two separate runs, each with its own one-shot reading.
+
+| pair | judge | Chen | Elling | Hegel's Concept | Castoriadis | Márkus | won / split / lost |
+|---|---|---|---|---|---|---|---|
+| engine4 / plain1, held1 | Sonnet 5.6 | won | won | won | won | won | 5 / 0 / 0 |
+| engine4 / plain1, held2 | Sonnet 5.6 | won | won | won | won | won | 5 / 0 / 0 |
+| engine4 / plain1, held1 | Gemini 3.1 Pro | split | split | won | won | split | 2 / 3 / 0 |
+| engine4 / plain1, held2 | Gemini 3.1 Pro | won | won | split | split | won | 3 / 2 / 0 |
+| engine4 / plain4, held1 | Sonnet 5.6 | split | won | split | won | split | 2 / 3 / 0 |
+| engine4 / plain4, held1 | Gemini 3.1 Pro | split | won | split | won | lost | 2 / 2 / 1 |
+| engine1 / plain1, held1 | Sonnet 5.6 | won | split | won | won | lost | 3 / 1 / 1 |
+| engine1 / plain1, held1 | Gemini 3.1 Pro | split | lost | won | won | lost | 2 / 1 / 2 |
+
+**Passed by the rule**: with both judges the engine wins more than it loses against the one-shot prompt (10-0, 5-0), and it does not lose overall to the same calls without the moves (2-0, 2-1).
+
+## What it supports
+
+1. The run of four steps (draft, independent second reader, check that only rules, revision) beats one call.
+2. The moves add something on top, clearly on Elling and Castoriadis (both judges), and nothing or less than nothing on Márkus. Five cases, one run: weak evidence either way.
+3. Moves inside a single prompt are not a dependable cheap version.
+
+## Checks
+
+- Length: engine4 averages 3,000 words, plain1 2,844; engine4 won for Sonnet in two pairs where it was the shorter.
+- Quotations of five words or more found word for word: engine4 510 of 521, plain1 454 of 472.
+- Sonnet flagged 50 errors in engine4 and 64 in plain1 over the same 20 judgements. They are the judge's claims, not verified one by one.
+- Judges' first-position effect: Gemini 19 first, 19 second, 2 ties.
+
+## Limits
+
+- Both judges are models. Astra 6.3 judged nothing (allowance used up); Gemini replaced it after Sonnet's verdicts were known, before its own.
+- In held1 and held2 the engine starts from the one-shot reading it is compared with, so this measures what the later steps add to a draft, not two unrelated readings.
+- Most margins are slight. Logic was tested on two texts.
+- The owner's blind reading of a Márkus pair is outstanding and outranks this table.
+
+## Cost
+
+$87.65 for the whole study: Anthropic key $82.89, Gemini key $4.75. Astra ran on the ChatGPT login. Per reading: one-shot $0.30-0.65, about two minutes; full engine about $2.60 for an article and $4.70 for a set of essays including its draft, 10-14 minutes.
+Readings, receipts with full prompts, and verdicts: `/home/evgeny/projects/the-analyst/data/study/reading_engines_2026_12_22/` (local, git-ignored).
