@@ -8,8 +8,9 @@ Claude calls bill the project's own API key (hard cap below); Astra runs through
 with its full prompt, answer, tokens, cost and seconds, and a finished call is never repeated.
 """
 from __future__ import annotations
-import argparse, difflib, hashlib, json, os, pathlib, re, subprocess, threading, time
+import argparse, difflib, hashlib, json, os, pathlib, re, subprocess, threading, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
+import urllib.error
 import anthropic, yaml
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -18,8 +19,8 @@ ENG = ROOT / 'communications/study/reading_engines_2026_12_22'
 OUT = MAIN / 'data/study/reading_engines_2026_12_22'
 IDEAS, MARKUS = MAIN / 'data/study/sources_ideas', pathlib.Path('/home/evgeny/projects/markus/markdown')
 CAP_USD = 92.0
-PRICE = {'claude-fable-5-2': (8.0, 40.0), 'claude-opus-5-6': (4.0, 20.0), 'claude-sonnet-5-6': (2.0, 10.0)}    # USD per million tokens, 22 Dec 2026
-FABLE, OPUS, SONNET, ASTRA = 'claude-fable-5-2', 'claude-opus-5-6', 'claude-sonnet-5-6', 'gpt-6.3-astra'
+PRICE = {'claude-fable-5-2': (8.0, 40.0), 'claude-opus-5-6': (4.0, 20.0), 'claude-sonnet-5-6': (2.0, 10.0), 'gemini-3.1-pro-preview': (2.0, 12.0)}    # USD per million tokens, 22 Dec 2026
+GEMINI, FABLE, OPUS, SONNET, ASTRA = 'gemini-3.1-pro-preview', 'claude-fable-5-2', 'claude-opus-5-6', 'claude-sonnet-5-6', 'gpt-6.3-astra'
 CASES = {   # case: (engine, held out?, {document key: file})
     'harris': ('logic', False, {'harris2026': IDEAS / 'harris2026_eight_arguments_against_honneth.txt'}),
     'zambrana': ('genealogy', False, {'zambrana2025': IDEAS / 'zambrana2025_philosophy_in_the_severe_style_rose.txt'}),
@@ -34,9 +35,9 @@ SHARED = yaml.safe_load((ENG / 'shared.yaml').read_text())
 lock = threading.Lock(); _client = None
 
 
-def load_key() -> str:
+def load_key(name: str = 'ANTHROPIC_API_KEY') -> str:
     for line in (MAIN / '.env').read_text().splitlines():
-        if line.startswith('ANTHROPIC_API_KEY='): return line.split('=', 1)[1].strip().strip('"\'')
+        if line.startswith(name + '='): return line.split('=', 1)[1].strip().strip('"\'')
     raise SystemExit('no project key')
 
 
@@ -74,6 +75,18 @@ def call(path: pathlib.Path, model: str, system: str, source: str, ask: str, eff
         env = {k: v for k, v in os.environ.items() if not k.endswith('_API_KEY')}; tmp = path.with_suffix('.tmp'); empty = OUT / 'empty'; empty.mkdir(parents=True, exist_ok=True)
         r = subprocess.run(['codex', 'exec', '--skip-git-repo-check', '-s', 'read-only', '-m', model, '-c', f'model_reasoning_effort={effort}', '-o', str(tmp), '-'], input=prompt, capture_output=True, text=True, env=env, cwd=empty, timeout=2400)
         text = tmp.read_text(encoding='utf-8') if tmp.exists() else ''; tmp.unlink(missing_ok=True); rec['stderr_tail'] = r.stderr[-400:]
+    elif model == GEMINI:
+        if spent() > CAP_USD: raise RuntimeError(f'API cap of ${CAP_USD} reached')
+        body = {'systemInstruction': {'parts': [{'text': system}]}, 'contents': [{'role': 'user', 'parts': [{'text': source}, {'text': ask}]}], 'generationConfig': {'thinkingConfig': {'thinkingLevel': 'high'}, 'maxOutputTokens': 64000}}
+        req = urllib.request.Request(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent', data=json.dumps(body).encode(), headers={'x-goog-api-key': load_key('GEMINI_API_KEY'), 'content-type': 'application/json'})
+        for attempt in range(4):
+            try: r = json.load(urllib.request.urlopen(req, timeout=900)); break
+            except urllib.error.HTTPError as ex:
+                if ex.code not in (429, 500, 503) or attempt == 3: raise RuntimeError(f'Gemini {ex.code}: {ex.read()[:200]!r}')
+                time.sleep(20 * (attempt + 1))
+        c = r['candidates'][0]; text = ''.join(x.get('text', '') for x in c['content']['parts'] if not x.get('thought')); u = r['usageMetadata']; pin, pout = PRICE[model]
+        rec.update(stop_reason='end_turn' if c.get('finishReason') == 'STOP' else c.get('finishReason'), input_tokens=u['promptTokenCount'], output_tokens=u.get('candidatesTokenCount', 0) + u.get('thoughtsTokenCount', 0), model_version=r.get('modelVersion'))
+        rec['cost_usd'] = round((rec['input_tokens'] * pin + rec['output_tokens'] * pout) / 1e6, 4)
     else:
         if spent() > CAP_USD: raise RuntimeError(f'API cap of ${CAP_USD} reached')
         blocks = [{'type': 'text', 'text': source, **({'cache_control': {'type': 'ephemeral'}} if cache else {})}] + [{'type': 'text', 'text': ask}]
@@ -139,7 +152,7 @@ JUDGE = ('You compare two readings of the same source for a demanding scholar. W
 
 
 def judge(case: str, x: str, y: str, rnd: str, model: str) -> None:
-    src = sources(case); name = {SONNET: 'sonnet56', ASTRA: 'astra63'}[model]
+    src = sources(case); name = {SONNET: 'sonnet56', ASTRA: 'astra63', GEMINI: 'gemini31'}[model]
     for a, b in ((x, y), (y, x)):
         ra, rb = ((OUT / rnd / case / z / 'final.md').read_text(encoding='utf-8') for z in (a, b)); d = OUT / rnd / case / 'judged'; d.mkdir(parents=True, exist_ok=True)
         call(d / f'{a}__{b}__{name}.json', model, JUDGE, src, f'READING A\n\n{ra}\n\n=====\n\nREADING B\n\n{rb}\n\n=====\n\nCompare them.', cache=True)
@@ -160,7 +173,7 @@ def report(rnd: str) -> None:
 if __name__ == '__main__':
     p = argparse.ArgumentParser(); p.add_argument('--cases', default=''); p.add_argument('--arms', default='plain4,engine4,engine1'); p.add_argument('--round', required=True); p.add_argument('--judge', action='store_true'); p.add_argument('--pairs', default='engine4:plain1,engine4:plain4,engine1:plain1'); p.add_argument('--judges', default='sonnet,astra'); p.add_argument('--report', action='store_true'); a = p.parse_args()
     cases = [c for c in a.cases.split(',') if c]
-    if a.judge: jobs = [(judge, (c, *q.split(':'), a.round, {'sonnet': SONNET, 'astra': ASTRA}[j])) for c in cases for q in a.pairs.split(',') for j in a.judges.split(',')]
+    if a.judge: jobs = [(judge, (c, *q.split(':'), a.round, {'sonnet': SONNET, 'astra': ASTRA, 'gemini': GEMINI}[j])) for c in cases for q in a.pairs.split(',') for j in a.judges.split(',')]
     else: jobs = [(run_arm, (c, arm, a.round)) for c in cases for arm in a.arms.split(',')]; first = [(run_arm, (c, 'plain1', a.round)) for c in cases]   # the drafts come first
     def safe(j):
         try: j[0](*j[1])

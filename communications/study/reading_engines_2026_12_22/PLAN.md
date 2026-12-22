@@ -93,3 +93,9 @@ d0bb4a47c7229c0e7d5f422b3b0db000870da8bb260c93913519143cc58c0798  communications
 710e398c2262cd9386bd8b3a6180f117ae19f7c56bce5abb99cdfe1599862987  communications/study/reading_engines_2026_12_22/logic.yaml
 f1a67295a22c13bd23eef23100cbe9ab5e2ad464652dcd8be695fbf54002b2e8  scripts/study_reading_engines_2026_12_22.py
 ```
+
+---
+
+# Amendment 3: the second judge (22 Dec, after Sonnet 5.6 had judged the held-out runs)
+
+Astra 6.3 judged nothing: the ChatGPT weekly allowance reached 99%. The rules ask for two judges, so Gemini 3.1 Pro Preview takes its place, chosen before any verdict of its own was seen; it judges every held-out pair Sonnet judged, with the same instructions and both orders. No other judge will be tried. Only the judging code in the runner changed since the freeze.
