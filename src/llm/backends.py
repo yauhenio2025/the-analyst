@@ -55,6 +55,7 @@ class LLMCallResult:
 
 # Constants shared across backends
 HEARTBEAT_TIMEOUT = 120  # seconds without data before considering stalled
+THINKING_SILENCE_TIMEOUT = 900  # the same for a call that thinks: newer Claude models send nothing until the thinking is over
 HEARTBEAT_LOG_INTERVAL = 30  # Log every 30s to confirm call is alive
 MIN_SALVAGEABLE_CHARS = 5000  # Minimum text chars to salvage on connection error
 SYNC_HARD_TIMEOUT_SECONDS = int(os.environ.get("LLM_SYNC_HARD_TIMEOUT_SECONDS", "480"))
@@ -330,7 +331,7 @@ class AnthropicBackend:
             **({'max_retries': 0} if active() else {}),
             timeout=sdk_timeout(
                 connect=60.0,
-                read=300.0,  # 5 min max silence on socket
+                read=float(THINKING_SILENCE_TIMEOUT) if thinking_effort else 300.0,  # max silence on the socket
                 write=60.0,
                 pool=60.0,
             ),
@@ -372,6 +373,7 @@ class AnthropicBackend:
         if thinking_effort and self.supports_thinking:
             kwargs["thinking"] = {"type": "adaptive"}
             kwargs["output_config"] = {"effort": thinking_effort}
+        silence_allowed = THINKING_SILENCE_TIMEOUT if "thinking" in kwargs else HEARTBEAT_TIMEOUT
 
         # Incremental accumulation
         raw_text = ""
@@ -419,9 +421,9 @@ class AnthropicBackend:
                                 output_tokens = event.usage.output_tokens
 
                         now = time.time()
-                        if now - last_chunk_time > HEARTBEAT_TIMEOUT:
+                        if now - last_chunk_time > silence_allowed:
                             raise TimeoutError(
-                                f"[{label}] No data for {HEARTBEAT_TIMEOUT}s -- stalled"
+                                f"[{label}] No data for {silence_allowed}s -- stalled"
                             )
                         last_chunk_time = now
 

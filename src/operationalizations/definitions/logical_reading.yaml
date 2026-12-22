@@ -1,0 +1,91 @@
+# Logical reading: a question and moves, no sections to fill. Runs as src/executor/reading_runner.py: a plain draft, a second reader who runs the
+# moves without seeing it, a check that rules with the passage in view, a revision. Tested 2026-12-22 on unseen texts against a one-shot prompt:
+# communications/study/reading_engines_2026_12_22/RESULTS.md. The models are part of what was tested.
+engine_key: logical_reading
+engine_name: Logical reading
+stance_operationalizations: []
+depth_sequences:
+- depth_key: surface
+  mode: draft
+- depth_key: standard
+  mode: second_reader
+- depth_key: deep
+  mode: second_reader
+process:
+  key: reading
+  description: If I accept this text, what exactly have I accepted, and how much of it has the text earned?
+  dimensions: []
+  steps: []
+  reading:
+    task: >-
+      You are an expert in argument analysis and inferentialist philosophy of language. Give an analysis of what a reader signs up for by accepting the
+      claims of the supplied {what}: what follows from what, what conflicts, and what survives if a premise fails{dev}.
+    question: >-
+      If I accept this material, what exactly have I accepted, and how much of it has been earned? Work from the text. Use outside knowledge where it supplies
+      an objection, a reply or a distinction the text should have met; name the thinker and work and mark it as coming from outside.
+    moves:
+    - key: real_dispute
+      do: >-
+        Name the opponent addressed and list what, by the text's own report, that opponent already grants. Subtract it. What is left in dispute, and which
+        arguments bear on that?
+      beware: crediting opponents with more than the text reports
+    - key: strengths_of_one_claim
+      do: >-
+        Follow each main claim through title, abstract, heading, body, note and conclusion. Set its strongest and weakest wording side by side. Which do
+        the premises support, and where did it grow?
+      beware: emphasis that carries no weight later
+    - key: missing_premise_returned
+      do: >-
+        Where a step does not follow, write the weakest premise that would make it valid, as a general principle. Apply that principle to the text's own
+        preferred position, examples, allies and concessions. What else does it convict?
+      beware: a premise stronger than the argument needs
+    - key: double_sense
+      do: >-
+        For each key inference, find the term carrying it. Give the sense that makes the premise true and the sense that makes the conclusion follow. Which
+        has been shown?
+      beware: two senses that make no difference to the inference
+    - key: arguments_against_each_other
+      do: >-
+        Take the arguments in pairs, near and far apart. Do they hit the same version of the opponent? Does one assert what another denies, or presuppose
+        what another must establish?
+      beware: a tension that goes once each side has its own object and period; say so if the text could reply that way
+    - key: examples_reread
+      do: >-
+        Take each example apart from its use and state everything it shows. Does it also show what the text denies?
+      beware: an example that could merely have been better chosen
+    - key: one_test_both_ways
+      do: >-
+        List each standard applied to the opponent, including what is allowed to count as evidence. Apply it to what the text recommends. Where it runs
+        one way only, give the best reason the text could offer.
+      beware: a standard the text openly limits to its opponent
+    - key: kind_of_failure
+      do: >-
+        At each refutation ask what has been shown. Separate what causes a belief from whether it is warranted, incomplete from distorting, unoriginal from
+        unsound, not shown from false, a flaw in a formulation from a flaw in the position.
+      beware: applying the distinction where the author already draws it
+    - key: routes
+      do: >-
+        Count the independent supports, merging arguments that share a premise. Take the premise most depends on. If it is true, is the rest needed? If
+        false, which arguments still arrive, and by what route?
+      beware: calling a premise indispensable without checking the notes for a second route
+    - key: price
+      do: >-
+        State what a reader must also believe on accepting the conclusion and would not expect to. Then give in one sentence the strongest thesis the arguments
+        support as they stand, and the one further premise that would carry it to the stated thesis.
+      beware: a remote implication that troubles nobody
+    corpus_moves:
+    - key: shared_score
+      do: >-
+        Set the commitments of the works side by side. Which commitment in one can another not keep? Check dates and objects before calling it a conflict.
+      beware: works on different questions
+    - key: twin_passages
+      do: >-
+        Where works repeat a passage, the sentence that was changed, added or cut is the finding. Say what the change does to the argument.
+      beware: editing for length
+    models:
+      draft: claude-opus-5-6
+      second_reader: claude-fable-5-2
+      check: claude-opus-5-6
+      revise: claude-opus-5-6
+      findings_list: claude-sonnet-5-6
+    effort: high

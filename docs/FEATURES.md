@@ -1,6 +1,6 @@
 # Feature Inventory
 
-> Auto-maintained by Claude Code. Last updated: 2026-03-02
+> Auto-maintained by Claude Code. Last updated: 2026-12-22
 
 ## Adaptive Analysis Orchestrator
 
@@ -558,6 +558,25 @@
   - `scripts/study_oneshot_check.py` - the check study (29 readings, Sonnet both orders)
 - **Dependencies**: the process shape above
 - **Added**: 2026-09-05
+
+## Reading Shape (draft, second reader, check, revision)
+
+### Genealogical, logical, conceptual, dialectical and evidential reading
+- **Status**: Active
+- **Description**: An engine is one expert request, not dimensions to fill. Genealogical and logical reading add about ten moves for the second reader (what to set against what, and the false find to beware of); the other three have none, since the study showed no gain from them. A run is a plain draft, a second reader who does not see the draft, a check that only rules with the passage in view, and a revision at the same length. A last call lists the finished essay's findings with quotes that code verifies, for the readings ledger; the essay itself carries no ids. Depth `surface` is the draft alone; `standard` and `deep` are the full run. Tested against a one-shot prompt on unseen texts: [RESULTS.md](../communications/study/reading_engines_2026_12_22/RESULTS.md) (the findings list was added afterwards and was not part of the test).
+- **Entry Points**:
+  - `src/operationalizations/definitions/genealogical_reading.yaml`, `logical_reading.yaml` (with moves), `conceptual_reading.yaml`, `dialectical_reading.yaml`, `evidential_reading.yaml` (without) - request, model per role
+  - `src/operationalizations/reading_blocks.yaml` - the wording every such engine shares (writing, finding, check, revision, findings list)
+  - `src/engines/capability_definitions/*_reading.yaml` (the same five) - catalogue records
+  - `scripts/readings_on_subscription.py` - tries a changed or new engine on the Claude login, with no billed calls
+  - `src/operationalizations/schemas.py:154-174` - `ReadingMove`, `ReadingSpec`; `:94` the modes `draft` and `second_reader`
+  - `src/stages/reading_composer.py:31` - `shared_passages`, the lines works by one author share, aligned by code; `:89-122` the five prompts
+  - `src/executor/reading_runner.py:37` - `run_reading`; `:28` `estimate_reading`, from what the study's runs used
+  - `src/executor/chain_runner.py:637` - dossier jobs; `src/dossier/engine_call.py:136` - the light route, draft only
+  - `src/executor/output_budget.py:29` - `effort(level)`, the method's own thinking effort, streaming
+  - `src/dossier/common.py:173` - `estimate_steps`, prices a path from each engine's own models
+- **Dependencies**: Claude Opus 5.6 (draft, check, revision), Fable 5.2 (second reader), Sonnet 5.6 (findings list)
+- **Added**: 2026-12-22 | **Modified**: 2026-12-23
 
 ## Analytical & Presentation Stances (Operations)
 

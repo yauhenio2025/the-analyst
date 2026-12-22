@@ -1,0 +1,110 @@
+# Genealogical reading: a question and moves, no sections to fill. Runs as src/executor/reading_runner.py: a plain draft, a second reader who runs the
+# moves without seeing it, a check that rules with the passage in view, a revision. Tested 2026-12-22 on unseen texts against a one-shot prompt:
+# communications/study/reading_engines_2026_12_22/RESULTS.md. The models are part of what was tested.
+engine_key: genealogical_reading
+engine_name: Genealogical reading
+stance_operationalizations: []
+depth_sequences:
+- depth_key: surface
+  mode: draft
+- depth_key: standard
+  mode: second_reader
+- depth_key: deep
+  mode: second_reader
+process:
+  key: reading
+  description: Where does this thinking come from, what did it have to change to say what it says, and what can no longer be asked once its frame is accepted?
+  dimensions: []
+  steps: []
+  reading:
+    task: >-
+      You are an expert in intellectual history and genealogy. Give a genealogical reading of the supplied {what}: what it presupposes, what it inherits
+      and from whom, what its framework makes possible and what it rules out{dev}.
+    question: >-
+      What did this material have to take over, and what did it have to change, to say what it says? What can no longer be asked once its frame is accepted?
+      Use what you know of the traditions it draws on: name the thinker and work, mark it as coming from outside the text, and tie it to a sentence of the
+      text that it explains.
+    moves:
+    - key: conversion
+      do: >-
+        Find the one conversion the text performs on what it inherits: a word made to mean something new, or a question moved into another register. Give
+        the sentence where it happens, what the term or question was before, and what a reader must already believe for the step to pass without comment.
+      beware: a premise that is merely unstated; it counts only if the conclusions change when it is withdrawn
+    - key: joining_words
+      do: >-
+        Where traditions are joined, list the words they seem to share. Does each mean the same by them? Where the join holds only through the shared word,
+        say what argument is missing.
+      beware: ordinary breadth of a word
+    - key: source_against_its_user
+      do: >-
+        For each author or concept leaned on: what was it built to analyse, and what did not make the journey here? What does that author say elsewhere
+        that resists this use, and does the text show any sign of knowing?
+      beware: a general difference of outlook between two thinkers
+    - key: nearest_unnamed
+      do: >-
+        Who made this move earlier and is not discussed? What did the earlier version have to argue for that this one takes as given? Whom does the text
+        oppose who already grants much of its point?
+      beware: claiming borrowing where you can show only affinity; resemblance of vocabulary without the same job
+    - key: returning_grammar
+      do: >-
+        List what the text rejects in its opponents. Read its own metaphors, connectives, examples and climaxes for the same structure coming back. Quote
+        the denial and the relapse together.
+      beware: a word shared with the opponent
+    - key: misplaced_credit
+      do: >-
+        Check who is made to own each important phrase and idea, at each mention: author, ally, opponent, common knowledge. Look for something charged to
+        an opponent that belongs to an ally, or an idea that changes owner.
+      beware: shorthand after a full citation
+    - key: testimony
+      do: >-
+        For each quotation or piece of evidence carrying a strong claim, read it alone. What does it establish at most? Does it show something other than
+        what it is said to show?
+      beware: evidence that is merely thin
+    - key: margins
+      do: >-
+        Read every note, parenthesis, 'cf.', 'I leave aside' and 'elsewhere'. Which holds an objection, a rival or a history that would change the argument
+        if moved into the body?
+      beware: a routine scope note
+    - key: own_instruments
+      do: >-
+        Apply the text's stated method to its own key categories. Does it meet the demand it makes of others?
+      beware: demands the text never made
+    - key: errand_and_arrival
+      do: >-
+        Set what the text says it will do beside where it ends. Whose position is it closest to at the end? Has it conceded to an opponent, or convicted
+        an ally of the fault it came to clear?
+      beware: a conclusion that is simply modest
+    - key: closed_questions
+      do: >-
+        Name what the frame makes sayable, with a quotation. Then name what it closes: who never appears as the subject of a verb, which distinction its
+        own sources need that it cannot draw, what a serious rival tradition would ask first.
+      beware: a topic the author chose not to cover
+    corpus_moves:
+    - key: carriers
+      do: >-
+        Follow the key terms, the recurring schema, each authority and the question being answered through every work, quoting each use. What moved: what
+        it refers to, its place (margin or centre), its sign (target or foundation), what explains what, or who is credited?
+      beware: a change of wording or emphasis with the same use
+    - key: twin_passages
+      do: >-
+        Where works repeat a passage, the sentence that was changed, added or cut is the finding. Say what the change does to the argument.
+      beware: editing for length
+    - key: replacement
+      do: >-
+        Name what a later work no longer has and what now does its job, or show that nothing does.
+      beware: absence because the work has another subject
+    - key: late_limits
+      do: >-
+        Find where a later work, note or aside restricts a general claim made earlier, and whether it says so.
+      beware: a different claim on a different object
+    - key: before_saying_new_or_abandoned
+      do: >-
+        Search every other work supplied and quote what you find. Publication date is not date of formulation, and works of one year have no order.
+      beware: development stories built from titles and dates
+    models:
+      draft: claude-opus-5-6
+      second_reader: claude-fable-5-2
+      check: claude-opus-5-6
+      revise: claude-opus-5-6
+      findings_list: claude-sonnet-5-6
+    effort: high

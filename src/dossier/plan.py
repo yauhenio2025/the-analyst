@@ -12,7 +12,7 @@ from typing import Optional
 
 from src.dossier import events
 from src.dossier.common import (DEPTH_POLICY, SYNTHESIS_ENGINES, catalog_text, compact_profiles, corpus_title,
-                                engine_catalog, estimate_engine_run, passes_for)
+                                engine_catalog, estimate_steps, passes_for)
 from src.dossier.llm import call_json
 from src.dossier.schemas import BriefOption, DossierJob, DossierPlan, DossierPlanPhase, Path
 from src.sources.schemas import Document
@@ -158,7 +158,7 @@ def build_executor_plan(job: DossierJob, docs: list[Document], plan: DossierPlan
             context_emphasis=p.context_emphasis or None, rationale=p.why,
             source_scope=(list(p.scope) or None),
             model_hint="sonnet", requires_full_documents=sum(d.char_count for d in docs) > 600_000,
-            estimated_cost_usd=estimate_engine_run(sum(d.char_count for d in docs), p.passes)[0],
+            estimated_cost_usd=estimate_steps([(p.engine_key, p.depth, p.passes)], sum(d.char_count for d in docs))[0],
         ))
         prev = p.phase_number
     exec_plan = WorkflowExecutionPlan(
@@ -194,7 +194,7 @@ def run_fixed_plan(job: DossierJob, docs: list[Document]) -> DossierPlan:
     phases = fixed_phases(fixed, [], by_key)
     corpus_chars = sum(d.char_count for d in docs)
     total_passes = sum(p.passes for p in phases)
-    cost, minutes = estimate_engine_run(corpus_chars, total_passes)
+    cost, minutes = estimate_steps([(p.engine_key, p.depth, p.passes) for p in phases], corpus_chars)
     plan = DossierPlan(phases=phases, strategy_rationale="the path was fixed on the request; no planner call (fast lane)",
                        alternatives_considered=[], estimated_llm_calls=total_passes, estimated_cost_usd=cost)
     exec_plan = build_executor_plan(job, docs, plan, option)
@@ -256,7 +256,7 @@ def run_plan(job: DossierJob, docs: list[Document]) -> DossierPlan:
         fallback = [e.engine_key for e in option.engines] if option else []
         phases = _enforce_policy(phases, depth, by_key, fallback)
     total_passes = sum(p.passes for p in phases)
-    cost, minutes = estimate_engine_run(corpus_chars, total_passes)
+    cost, minutes = estimate_steps([(p.engine_key, p.depth, p.passes) for p in phases], corpus_chars)
     plan = DossierPlan(
         phases=phases,
         strategy_rationale=str(raw.get("strategy_rationale", "")),

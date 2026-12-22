@@ -109,6 +109,8 @@ def call_engine(engine_key: str, sources: list[SourceSpec], *, packet: Optional[
     if expected_method_sha256 is not None and method_snapshot['sha256'] != expected_method_sha256:
         raise ValueError('The requested central method version changed; nothing was spent')
     cap_def, spec = compose_method(method_snapshot)
+    if spec.reading and depth != "surface":
+        raise ValueError(f"{engine_key} at {depth} depth takes ten minutes or more and runs as a dossier job; this route serves its one-call draft (depth surface)")
     from src.sources.citation_evidence import FAMILY, prepare_citation_sources
 
     docs = resolve_sources(sources)
@@ -121,7 +123,7 @@ def call_engine(engine_key: str, sources: list[SourceSpec], *, packet: Optional[
     cap = max_chars or MAX_CHARS
     if chars > cap:
         raise ValueError(f"{chars:,} chars supplied; this route takes at most {cap:,} (a dossier job takes more)")
-    strong = normalize_model(model) or resolve_step_model(ProcessStep(key="read", kind="synthesize", model_tier="strong"), spec)
+    strong = normalize_model(model) or (spec.reading and spec.reading.models["draft"]) or resolve_step_model(ProcessStep(key="read", kind="synthesize", model_tier="strong"), spec)
     mid = resolve_step_model(spec.get_step("verify") or ProcessStep(key="verify", kind="verify", model_tier="mid"), spec)
     est = estimate_usd(strong, chars, depth=depth, mid_model=mid)
     if est > spend_cap_usd:
@@ -129,8 +131,12 @@ def call_engine(engine_key: str, sources: list[SourceSpec], *, packet: Optional[
     t0 = time.time()
     from src.executor.output_budget import limit
     with limit(spec.max_output_tokens):
-        result = run_oneshot_checked(cap_def, spec, documents, depth=depth, check=(depth == "standard"),
-                                     tier_overrides={"strong": strong} if model else None, call_fn=call_fn, upstream_context=upstream)
+        if spec.reading:
+            from src.executor.reading_runner import run_reading
+            result = run_reading(cap_def, spec, documents, mode="draft", depth=depth, model=strong, call_fn=call_fn, upstream_context=upstream)
+        else:
+            result = run_oneshot_checked(cap_def, spec, documents, depth=depth, check=(depth == "standard"),
+                                         tier_overrides={"strong": strong} if model else None, call_fn=call_fn, upstream_context=upstream)
     prose, ledger = split_ledger(result.final_content or "")
     rows = parse_rows(ledger or result.final_content or "")
     witnesses = prepare_citation_sources(engine_key, documents)[0] if engine_key in FAMILY else documents   # the wall reads what the engine read
