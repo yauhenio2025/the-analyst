@@ -39,3 +39,28 @@ Deleted: section briefs, row quotas, answer shapes per dimension, id markers in 
 3. Development on the three seen cases, at most two rounds; then freeze (hash the records here).
 4. Held-out run and judging; results in `RESULTS.md`.
 5. If passed: add the shape to `src/operationalizations/schemas.py`, a composer beside `src/stages/process_composer.py`, a runner beside `run_oneshot_checked` in `src/executor/process_runner.py`, tests, FEATURES and CHANGELOG; rebuild `intellectual_genealogy` on it. Deploying to the live service waits for the owner's word.
+
+---
+
+# Amendment 1 (22 Dec, after development round 1; no held-out text run or read)
+
+**Round 1 result** (design A, version A1, commit dc54d44; Harris and Zambrana; Sonnet 5.6 judging, both orders, all margins slight): against the one-shot prompt, split on both; against four plain calls, split on Harris, won on Zambrana. Not better than one-shot.
+
+**Why.** (1) The check rewrote, merged and ranked the findings, and sharp ones came back bland or vanished. (2) The essay was told to build on "the findings that matter most", bent them to one thesis and dropped the rest; the judge credited the one-shot reading with more distinct, checkable points. (3) The second step saw the first reading's notes, so both looked the same way.
+
+**Fable 5.2's independent design** (`../DESIGN_reading_engines_FABLE_2026-12-22.md`) agrees on moves instead of dimensions, outside knowledge for genealogy, and a check of the prose. Taken from it: a whole draft reading first; the second reader working in parallel without seeing it; a check that rules with the passage in view and leaves the decision to the writer; the finding definition; code that aligns repeated passages; several of the moves; a one-call arm with the moves; repeated runs, since two runs of one prompt differ about as much as the arms did.
+
+**Version 2.** `shared.yaml` holds what all engines share, `genealogy.yaml` and `logic.yaml` a question and moves.
+1. Draft: the plain one-shot reading itself (Opus 5.6).
+2. Second reader (Fable 5.2), not shown the draft: every move over the whole source; for several works, the passages code found they share.
+3. Check (Opus 5.6, fresh): rules on the draft's claims and the findings, quoting the deciding passage. No softening, merging or ranking.
+4. Revision (Opus 5.6): the draft made better, stronger findings taking the place of weaker ones, same length.
+
+**Arms.** `plain1` one-shot; `engine1` the same single call with the engine's question and moves; `plain4` steps 1–4 with a plain second reader; `engine4` steps 1–4 with the moves. All four get the same writing instructions; `plain4` and `engine4` start from the same draft as `plain1`, so they measure what the steps add to it.
+
+**Changes to the test rules.**
+- Astra 6.3 no longer checks: the ChatGPT weekly allowance stands at 95% until 27 December and further use would draw on paid credits. It judges the held-out engine4/plain1 pairs once, as far as the allowance goes.
+- Held-out texts are run twice (`held1`, `held2`). `engine4` against `plain1` in both runs; `plain4` and `engine1` in the first only.
+- Pass, unchanged in substance: over the held-out case-runs `engine4` wins more than it loses against `plain1` with each judge, a win needing the same winner in both orders, and does not lose to `plain4`.
+- Tuning ends with round 2. Any later change needs new held-out texts.
+- API cap $70 in all (expected about $60, of which $4.72 is spent).

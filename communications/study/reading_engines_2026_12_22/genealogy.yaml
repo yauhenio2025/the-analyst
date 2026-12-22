@@ -1,58 +1,23 @@
 key: genealogy
-version: A1
-object: >-
-  Where this thinking comes from and what it costs: what the text inherits, from whom, and in what altered form; what has to
-  be in place for its decisive step to look natural; what that step makes thinkable and what it makes hard to say.
+version: 2   # merged from two independent designs: Opus 5.6 (version A1, commit dc54d44) and Fable 5.2 (../DESIGN_reading_engines_FABLE_2026-12-22.md)
+question: >-
+  What did this material have to take over, and what did it have to change, to say what it says? What can no longer be asked once its frame is
+  accepted? Use what you know of the traditions it draws on: name the thinker and work, mark it as coming from outside the text, and tie it to a sentence of the text that it explains.
 moves:
-- key: decisive_step
-  do: Find the one step the whole text needs and says least about. State it as a sentence the author would accept. Ask what a reader must already believe for it to pass without comment.
-  false_find: A premise that is merely unstated. It counts only if the argument changes when it is withdrawn.
-- key: older_move
-  do: Ask where this step has been made before. Name the thinker and work, say what the earlier version had to argue for that this one takes as given, and what it knew that this one has dropped.
-  false_find: Resemblance of vocabulary. The inferential job must be the same.
-- key: authority_against_use
-  do: Take each authority the text leans on. Recall or find the passage in that authority which sits worst with the use made of it here, and ask whether the text shows any sign of knowing.
-  false_find: A general difference of outlook between the two thinkers.
-- key: return_of_the_rejected
-  do: List what the text rejects in its opponents. Then read its own metaphors, examples and transitions for the same thing coming back.
-  false_find: A word shared with the opponent. Show the structure returning, with the sentence that carries it.
-- key: changed_job
-  do: Follow a term, list, distinction or example that appears more than once. Compare what it is used to do each time.
-  false_find: Variation in wording with the same use.
-- key: credit_drift
-  do: Track who is credited with each important idea at each mention (the author, a predecessor, common knowledge). Look for an idea that changes owner.
-  false_find: Ordinary shorthand after a full citation.
-- key: witness
-  do: Take the evidence or testimony the main claim rests on and read it without the author's gloss. Say what it shows. Compare that with what it is said to show.
-  false_find: Evidence that is thin. The find is evidence that shows something else.
-- key: margins
-  do: Read the notes, parentheses and concessions as if they were the argument. Find the one that would change the main claim if moved into the body.
-  false_find: A routine scope note.
-- key: unaskable
-  do: Name a question a serious rival tradition would put first and that this framework cannot pose in its own terms. Say what in the framework blocks it.
-  false_find: A topic the author chose not to cover.
+- {key: conversion, do: "Find the one conversion the text performs on what it inherits: a word made to mean something new, or a question moved into another register. Give the sentence where it happens, what the term or question was before, and what a reader must already believe for the step to pass without comment.", beware: "a premise that is merely unstated; it counts only if the conclusions change when it is withdrawn"}
+- {key: joining words, do: "Where traditions are joined, list the words they seem to share. Does each mean the same by them? Where the join holds only through the shared word, say what argument is missing.", beware: "ordinary breadth of a word"}
+- {key: source against its user, do: "For each author or concept leaned on: what was it built to analyse, and what did not make the journey here? What does that author say elsewhere that resists this use, and does the text show any sign of knowing?", beware: "a general difference of outlook between two thinkers"}
+- {key: nearest unnamed, do: "Who made this move earlier and is not discussed? What did the earlier version have to argue for that this one takes as given? Whom does the text oppose who already grants much of its point?", beware: "claiming borrowing where you can show only affinity; resemblance of vocabulary without the same job"}
+- {key: returning grammar, do: "List what the text rejects in its opponents. Read its own metaphors, connectives, examples and climaxes for the same structure coming back. Quote the denial and the relapse together.", beware: "a word shared with the opponent"}
+- {key: misplaced credit, do: "Check who is made to own each important phrase and idea, at each mention: author, ally, opponent, common knowledge. Look for something charged to an opponent that belongs to an ally, or an idea that changes owner.", beware: "shorthand after a full citation"}
+- {key: testimony, do: "For each quotation or piece of evidence carrying a strong claim, read it alone. What does it establish at most? Does it show something other than what it is said to show?", beware: "evidence that is merely thin"}
+- {key: margins, do: "Read every note, parenthesis, 'cf.', 'I leave aside' and 'elsewhere'. Which holds an objection, a rival or a history that would change the argument if moved into the body?", beware: "a routine scope note"}
+- {key: own instruments, do: "Apply the text's stated method to its own key categories. Does it meet the demand it makes of others?", beware: "demands the text never made"}
+- {key: errand and arrival, do: "Set what the text says it will do beside where it ends. Whose position is it closest to at the end? Has it conceded to an opponent, or convicted an ally of the fault it came to clear?", beware: "a conclusion that is simply modest"}
+- {key: closed questions, do: "Name what the frame makes sayable, with a quotation. Then name what it closes: who never appears as the subject of a verb, which distinction its own sources need that it cannot draw, what a serious rival tradition would ask first.", beware: "a topic the author chose not to cover"}
 corpus_moves:
-- key: near_twins
-  do: Where two works share passages, compare them sentence by sentence and find what one says that the other leaves out or says differently.
-  false_find: Editing for length.
-- key: promotion_and_demotion
-  do: Find what moves between works from note to centre, from claim to assumption, or from centre to silence, and what the move does to the argument.
-  false_find: Something absent because the work has another subject.
-- key: changed_sides
-  do: Find an authority or opponent whose role changes between works, and what had to be reread for that to happen.
-  false_find: A different work by the same authority being cited.
-- key: reversed_direction
-  do: Compare what explains what in each work. Look for a cause that becomes an effect, or a conclusion that becomes a premise.
-  false_find: A change of emphasis.
-- key: first_appearance
-  do: For anything you are about to call new or abandoned, search the earlier and later works for it first. Report where it really first appears.
-  false_find: Development stories built from titles and dates.
-tests:
-- Is the sentence the author's own, or is it a quotation, a report of someone else, or a view being rejected?
-- Does a parenthesis, a note or a later paragraph already answer or limit the point?
-- For any claim that something is new, dropped or reversed, has every supplied work been searched?
-- Does the passage show the point, or only something near it?
-- Would the point still be true if the text's wording were more careful? If so it is about the thought and worth more; if not it is about phrasing.
-reach: >-
-  Use what you know of the tradition. Name the thinker and work, and say in the sentence that it comes from outside the supplied
-  text. If you are not sure a passage says what you remember, say so or leave it out.
+- {key: carriers, do: "Follow the key terms, the recurring schema, each authority and the question being answered through every work, quoting each use. What moved: what it refers to, its place (margin or centre), its sign (target or foundation), what explains what, or who is credited?", beware: "a change of wording or emphasis with the same use"}
+- {key: twin passages, do: "Where works repeat a passage, the sentence that was changed, added or cut is the finding. Say what the change does to the argument.", beware: "editing for length"}
+- {key: replacement, do: "Name what a later work no longer has and what now does its job, or show that nothing does.", beware: "absence because the work has another subject"}
+- {key: late limits, do: "Find where a later work, note or aside restricts a general claim made earlier, and whether it says so.", beware: "a different claim on a different object"}
+- {key: before saying new or abandoned, do: "Search every other work supplied and quote what you find. Publication date is not date of formulation, and works of one year have no order.", beware: "development stories built from titles and dates"}

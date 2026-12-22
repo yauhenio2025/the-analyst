@@ -8,7 +8,7 @@ Claude calls bill the project's own API key (hard cap below); Astra runs through
 with its full prompt, answer, tokens, cost and seconds, and a finished call is never repeated.
 """
 from __future__ import annotations
-import argparse, hashlib, json, os, pathlib, re, subprocess, threading, time
+import argparse, difflib, hashlib, json, os, pathlib, re, subprocess, threading, time
 from concurrent.futures import ThreadPoolExecutor
 import anthropic, yaml
 
@@ -17,9 +17,9 @@ MAIN = pathlib.Path('/home/evgeny/projects/the-analyst')                     # s
 ENG = ROOT / 'communications/study/reading_engines_2026_12_22'
 OUT = MAIN / 'data/study/reading_engines_2026_12_22'
 IDEAS, MARKUS = MAIN / 'data/study/sources_ideas', pathlib.Path('/home/evgeny/projects/markus/markdown')
-CAP_USD = 60.0
-PRICE = {'claude-opus-5-6': (4.0, 20.0), 'claude-sonnet-5-6': (2.0, 10.0)}    # USD per million tokens, 22 Dec 2026
-OPUS, SONNET, ASTRA = 'claude-opus-5-6', 'claude-sonnet-5-6', 'gpt-6.3-astra'
+CAP_USD = 70.0
+PRICE = {'claude-fable-5-2': (8.0, 40.0), 'claude-opus-5-6': (4.0, 20.0), 'claude-sonnet-5-6': (2.0, 10.0)}    # USD per million tokens, 22 Dec 2026
+FABLE, OPUS, SONNET, ASTRA = 'claude-fable-5-2', 'claude-opus-5-6', 'claude-sonnet-5-6', 'gpt-6.3-astra'
 CASES = {   # case: (engine, held out?, {document key: file})
     'harris': ('logic', False, {'harris2026': IDEAS / 'harris2026_eight_arguments_against_honneth.txt'}),
     'zambrana': ('genealogy', False, {'zambrana2025': IDEAS / 'zambrana2025_philosophy_in_the_severe_style_rose.txt'}),
@@ -30,18 +30,7 @@ CASES = {   # case: (engine, held out?, {document key: file})
     'castoriadis': ('genealogy', True, {p.stem: p for p in sorted(IDEAS.glob('castoriadis*.md'))}),
     'markus': ('genealogy', True, {'markus1981': MARKUS / 'Markus-Ideology_and_Its_Ideologies-Philosophy_Social_Criticism-1981.md', 'markus1983': MARKUS / 'Markus-Concepts_of_Ideology_in_Marx-Canadian_J_Pol_Social_Theory-1983.md', 'markus1987': MARKUS / 'Markus-Ideology_Critique_and_Contradiction-Canadian_J_Pol_Social_Theory-1987.md', 'markus2011': MARKUS / 'Markus-On_Ideology_Critique_Critically-Culture_Science_Society-2011.md'}),
 }
-TASK = {   # the plain expert request, the same words in plain1 and plain4
-    'genealogy': 'You are an expert in intellectual history and genealogy. Give a genealogical reading of the supplied {what}: what it presupposes, what it inherits and from whom, what its framework makes possible and what it rules out{dev}.',
-    'logic': 'You are an expert in argument analysis and inferentialist philosophy of language. Give an analysis of what a reader signs up for by accepting the claims of the supplied {what}: what follows from what, what conflicts, and what survives if a premise fails{dev}.',
-}
-WRITING = (
-    'Write an essay for a scholar who knows the material well and wants to learn something from you. {words} words. Open with your main point. '
-    'Build the essay around the findings that matter most and show how they bear on one another; leave out what the reader would already know. '
-    'Quote the exact words where the point depends on them, briefly. Keep each claim as strong as the passage supports and no stronger. '
-    'When you draw on knowledge from outside the supplied text, say so in the sentence. Use plain headings if they help. '
-    'No numbered markers, no codes, no tables of findings, no remarks about method or about this request.')
-NOTE_FORM = ('Return notes, not an essay. For each finding give: the point in one to three sentences; the exact words it rests on, quoted, with the document '
-             'and section; and one sentence on why it matters to someone who already knows the text. Put the most valuable first.')
+SHARED = yaml.safe_load((ENG / 'shared.yaml').read_text())
 lock = threading.Lock(); _client = None
 
 
@@ -66,7 +55,7 @@ def sources(case: str) -> str:
     return '\n\n'.join(f'<document key="{k}">\n{p.read_text(encoding="utf-8")}\n</document>' for k, p in CASES[case][2].items())
 
 
-def call(path: pathlib.Path, model: str, system: str, source: str, ask: str, effort: str = 'high') -> str:
+def call(path: pathlib.Path, model: str, system: str, source: str, ask: str, effort: str = 'high', cache: bool = False) -> str:
     """One model call. `path` is the answer file; its receipt sits in receipts/ beside it."""
     if path.exists() and path.stat().st_size > 200: return path.read_text(encoding='utf-8')
     rec_path = path.parent / 'receipts' / (path.stem + '.json'); rec_path.parent.mkdir(parents=True, exist_ok=True); t0 = time.time()
@@ -78,7 +67,7 @@ def call(path: pathlib.Path, model: str, system: str, source: str, ask: str, eff
         text = tmp.read_text(encoding='utf-8') if tmp.exists() else ''; tmp.unlink(missing_ok=True); rec['stderr_tail'] = r.stderr[-400:]
     else:
         if spent() > CAP_USD: raise RuntimeError(f'API cap of ${CAP_USD} reached')
-        blocks = ([{'type': 'text', 'text': source, 'cache_control': {'type': 'ephemeral'}}] if source else []) + [{'type': 'text', 'text': ask}]
+        blocks = [{'type': 'text', 'text': source, **({'cache_control': {'type': 'ephemeral'}} if cache else {})}] + [{'type': 'text', 'text': ask}]
         with client().messages.stream(model=model, max_tokens=64000, system=system, thinking={'type': 'adaptive'}, output_config={'effort': effort}, messages=[{'role': 'user', 'content': blocks}]) as s: m = s.get_final_message()
         text = ''.join(b.text for b in m.content if b.type == 'text'); u = m.usage; pin, pout = PRICE[model]
         rec.update(stop_reason=m.stop_reason, input_tokens=u.input_tokens, cache_write=u.cache_creation_input_tokens or 0, cache_read=u.cache_read_input_tokens or 0, output_tokens=u.output_tokens)
@@ -89,30 +78,51 @@ def call(path: pathlib.Path, model: str, system: str, source: str, ask: str, eff
     return text
 
 
-def method_text(e: dict, multi: bool) -> str:
-    moves = e['moves'] + (e['corpus_moves'] if multi else [])
-    return '\n'.join(f"- **{m['key'].replace('_', ' ')}**: {m['do']} Beware: {m['false_find']}" for m in moves)
+def twins(case: str, limit: int = 40) -> str:
+    """Passages the works share, found by code: sentence pairs that were changed, and sentences one work has between two shared ones."""
+    words = lambda t: re.findall(r"[^\W\d_]+", t.lower()); docs = {}
+    for k, p in CASES[case][2].items():
+        docs[k] = [x for x in (re.sub(r'\s+', ' ', y).strip() for y in re.split(r'(?<=[.!?])\s+|\n\s*\n', p.read_text(encoding='utf-8'))) if len(words(x)) >= 8]
+    keys, changed, gaps, same = list(docs), [], [], 0
+    for i, a in enumerate(keys):
+        for b in keys[i + 1:]:
+            wb = [words(x) for x in docs[b]]; index: dict = {}
+            for j, w in enumerate(wb):
+                for g in zip(w, w[1:], w[2:], w[3:]): index.setdefault(g, set()).add(j)
+            match = []
+            for x in docs[a]:
+                w = words(x); hits: dict = {}
+                for g in zip(w, w[1:], w[2:], w[3:]):
+                    for j in index.get(g, ()): hits[j] = hits.get(j, 0) + 1
+                best = max(((difflib.SequenceMatcher(None, w, wb[j], autojunk=False).ratio(), j) for j in sorted(hits, key=hits.get, reverse=True)[:3]), default=(0, -1))
+                match.append(best if best[0] >= 0.6 else (0, -1))
+            for n, (r, j) in enumerate(match):
+                if r:
+                    out, new = [' '.join(z) for z in (sorted(set(words(docs[a][n])) - set(wb[j])), sorted(set(wb[j]) - set(words(docs[a][n]))))]
+                    if difflib.SequenceMatcher(None, out.replace(' ', ''), new.replace(' ', '')).ratio() > 0.8 or not (out or new): same += 1   # identical, or a scanning error
+                    else: changed.append((r, a, docs[a][n], b, docs[b][j]))
+                elif 0 < n < len(match) - 1 and match[n - 1][0] and match[n + 1][0]: gaps.append((a, docs[a][n], b))
+            back = {j for r, j in match if r}
+            gaps += [(b, docs[b][j], a) for j in range(1, len(wb) - 1) if j not in back and j - 1 in back and j + 1 in back]
+    if not (changed or gaps): return ''
+    rows = [f'- CHANGED\n  {a}: "{x}"\n  {b}: "{y}"' for _, a, x, b, y in sorted(changed)[:limit]] + [f'- ONLY IN {a}, between passages it shares with {b}: "{x}"' for a, x, b in gaps[:limit]]
+    return f'Passages these works share, lined up by code ({same} further sentences are the same in two works). Scanning errors may cause some differences.\n' + '\n'.join(rows)
 
 
 def run_arm(case: str, arm: str, rnd: str) -> None:
-    eng, _, docs = CASES[case]; multi = len(docs) > 1; src = sources(case); d = OUT / rnd / case / arm; d.mkdir(parents=True, exist_ok=True)
-    task = TASK[eng].format(what='works by one author' if multi else 'text', dev=', and how it develops across the works' if multi else '')
-    writing = WRITING.format(words='2,300 to 3,000' if multi else '1,800 to 2,500')
+    """plain1: one call. engine1: one call with the engine's question and moves. plain4 / engine4: plain1's essay as the draft, a second reader, a check, a revision."""
+    eng, _, docs = CASES[case]; multi = len(docs) > 1; src = sources(case); base = OUT / rnd / case; d = base / arm; d.mkdir(parents=True, exist_ok=True)
+    task = SHARED['plain_task'][eng].format(what='works by one author' if multi else 'text', dev=', and how it develops across the works' if multi else '')
+    writing = SHARED['writing'].format(words='2,300 to 3,000' if multi else '1,800 to 2,500'); e = yaml.safe_load((ENG / f'{eng}.yaml').read_text())
+    moves = '\n'.join(f"- **{m['key']}**: {m['do']} Beware of {m['beware']}." for m in e['moves'] + (e['corpus_moves'] if multi else [])); aligned = twins(case) if multi else ''
     if arm == 'plain1': call(d / 'final.md', OPUS, task, src, writing); return
-    e = yaml.safe_load((ENG / f'{eng}.yaml').read_text()) if arm == 'engine4' else None
-    if e: system = f"{task}\n\nWhat the reading is after: {e['object'].strip()}\n\nOutside knowledge: {e['reach'].strip()}"
-    else: system = task
-    notes = call(d / '1_read.md', OPUS, system, src, f'Read freely and say what is most worth saying. Up to 12 findings. {NOTE_FORM}')
-    ask2 = (f"Here are your notes from a first reading:\n\n{notes}\n\nNow work through the moves below on the whole text. They are ways of looking, not headings: most will turn up nothing worth keeping, "
-            f"and one finding may come from several. Look especially for passages far apart that bear on each other.\n\n{method_text(e, multi)}\n\nReturn only findings that are new, or that make one of your notes sharper or wrong (say which). At most 12. {NOTE_FORM}"
-            if e else f'Here are your notes from a first reading:\n\n{notes}\n\nLook again for what you missed or only half saw. Return only findings that are new, or that make one of your notes sharper or wrong (say which). At most 12. {NOTE_FORM}')
-    more = call(d / '2_hunt.md', OPUS, system, src, ask2)
-    tests = ('Put each finding to these questions:\n' + '\n'.join(f'- {t}' for t in e['tests']) + '\n\n') if e else ''
-    ask3 = (f"Another reader has made the findings below about the source. Try to defeat each one from the source itself.\n\n{tests}FIRST READING\n{notes}\n\nSECOND READING\n{more}\n\n"
-            "For each finding say: holds, holds if narrowed, or fails. Quote the passage that decides it. If it must be narrowed, write the corrected version. Correct misquotations. Judge claims that rest on outside knowledge too. "
-            "Merge duplicates. Then list the survivors in order of worth to a scholar who knows the text: first those that change how the argument is understood, last those that are correct but minor.")
-    checked = call(d / '3_test.md', ASTRA, 'You are a demanding scholarly critic. You check claims about texts against the texts.', src, ask3)
-    call(d / 'final.md', OPUS, system, src, f"YOUR FINDINGS\n{notes}\n\n{more}\n\nA CRITIC'S CHECK OF THEM\n{checked}\n\nUse only findings that survived, in their corrected form. Where you think the critic is wrong, go by the source. Choose the few that matter most and drop the rest.\n\n{writing}")
+    if arm == 'engine1': call(d / 'final.md', OPUS, f"{task}\n\n{e['question']}", src, f"Ways of looking that find what a first reading misses. Use the ones that pay on this material and ignore the rest; they are not headings.\n{moves}\n\n{aligned}\n\n{writing}"); return
+    draft = (base / 'plain1' / 'final.md').read_text(encoding='utf-8')
+    if arm == 'engine4': system, ask = f"{task}\n\n{e['question']}", f"Work through every move below on the whole source, one at a time. Look especially for passages far apart that bear on each other. Many moves will find nothing worth keeping: pass over those in silence. Keep at most 14 findings, the best you have.\n\n{moves}\n\n{aligned}\n\n{SHARED['finding']}\n\n{SHARED['cards']}"
+    else: system, ask = task, f"Read the whole source closely and return what is most worth saying about it. Keep at most 14 findings, the best you have.\n\n{SHARED['finding']}\n\n{SHARED['cards']}"
+    cards = call(d / '2_second_reader.md', FABLE, system, src, ask); pair = f'DRAFT READING\n\n{draft}\n\n=====\n\nSEPARATE FINDINGS\n\n{cards}'
+    ruled = call(d / '3_check.md', OPUS, 'You are a demanding scholarly critic. You check claims about texts against the texts.', src, f"{SHARED['check']}\n\n{pair}")
+    call(d / 'final.md', OPUS, task, src, f"{SHARED['revise']}\n\n{writing}\n\n=====\n\n{pair}\n\n=====\n\nCHECK\n\n{ruled}")
 
 
 JUDGE = ('You compare two readings of the same source for a demanding scholar. Which one tells that scholar more that is true, specific and not obvious, with claims the source supports, in a form that can be followed? '
@@ -123,7 +133,7 @@ def judge(case: str, x: str, y: str, rnd: str, model: str) -> None:
     src = sources(case); name = {SONNET: 'sonnet56', ASTRA: 'astra63'}[model]
     for a, b in ((x, y), (y, x)):
         ra, rb = ((OUT / rnd / case / z / 'final.md').read_text(encoding='utf-8') for z in (a, b)); d = OUT / rnd / case / 'judged'; d.mkdir(parents=True, exist_ok=True)
-        call(d / f'{a}__{b}__{name}.json', model, JUDGE, src, f'READING A\n\n{ra}\n\n=====\n\nREADING B\n\n{rb}\n\n=====\n\nCompare them.')
+        call(d / f'{a}__{b}__{name}.json', model, JUDGE, src, f'READING A\n\n{ra}\n\n=====\n\nREADING B\n\n{rb}\n\n=====\n\nCompare them.', cache=True)
 
 
 def report(rnd: str) -> None:
@@ -133,19 +143,21 @@ def report(rnd: str) -> None:
             a, b, j = f.stem.split('__'); m = re.search(r'\{.*\}', f.read_text(encoding='utf-8'), re.S)
             try: v = json.loads(m.group(0))
             except Exception: print('unreadable', f); continue
-            seen.setdefault((tuple(sorted((a, b))), j), []).append(({'A': a, 'B': b}.get(v['winner'], 'tie'), v.get('margin'), len(v.get('errors_A') or []) if a.startswith('engine') else len(v.get('errors_B') or [])))
-        for (pair, j), rs in seen.items(): print(f"{case:13}{' vs '.join(pair):22}{j:10}", rs[0][0] if len({r[0] for r in rs}) == 1 and len(rs) == 2 else 'SPLIT' if len(rs) == 2 else 'one order', [r[:2] for r in rs])
+            seen.setdefault((tuple(sorted((a, b))), j), []).append(({'A': a, 'B': b}.get(v['winner'], 'tie'), v.get('margin')))
+        for (pair, j), rs in seen.items(): print(f"{case:13}{' vs '.join(pair):22}{j:10}", rs[0][0] if len({r[0] for r in rs}) == 1 and len(rs) == 2 else 'SPLIT' if len(rs) == 2 else 'one order', rs)
     print(f'API spend so far ${spent():.2f}')
 
 
 if __name__ == '__main__':
-    p = argparse.ArgumentParser(); p.add_argument('--cases', default=''); p.add_argument('--arms', default='plain1,plain4,engine4'); p.add_argument('--round', required=True); p.add_argument('--judge', action='store_true'); p.add_argument('--pairs', default='engine4:plain1,engine4:plain4'); p.add_argument('--judges', default='sonnet,astra'); p.add_argument('--report', action='store_true'); a = p.parse_args()
+    p = argparse.ArgumentParser(); p.add_argument('--cases', default=''); p.add_argument('--arms', default='plain4,engine4,engine1'); p.add_argument('--round', required=True); p.add_argument('--judge', action='store_true'); p.add_argument('--pairs', default='engine4:plain1,engine4:plain4,engine1:plain1'); p.add_argument('--judges', default='sonnet,astra'); p.add_argument('--report', action='store_true'); a = p.parse_args()
     cases = [c for c in a.cases.split(',') if c]
     if a.judge: jobs = [(judge, (c, *q.split(':'), a.round, {'sonnet': SONNET, 'astra': ASTRA}[j])) for c in cases for q in a.pairs.split(',') for j in a.judges.split(',')]
-    else: jobs = [(run_arm, (c, arm, a.round)) for c in cases for arm in a.arms.split(',')]
+    else: jobs = [(run_arm, (c, arm, a.round)) for c in cases for arm in a.arms.split(',')]; first = [(run_arm, (c, 'plain1', a.round)) for c in cases]   # the drafts come first
     def safe(j):
         try: j[0](*j[1])
         except Exception as ex: print('FAILED', j[1], repr(ex)[:400], flush=True)
     if not a.report or cases:
-        with ThreadPoolExecutor(5) as ex: list(ex.map(safe, jobs))
+        with ThreadPoolExecutor(5) as ex:
+            if not a.judge: list(ex.map(safe, first))
+            list(ex.map(safe, jobs))
     if a.report: report(a.round)
