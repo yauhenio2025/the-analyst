@@ -41,3 +41,7 @@ A win needs the same winner in both reading orders. `held1` and `held2` are two 
 
 $87.65 for the whole study: Anthropic key $82.89, Gemini key $4.75. Astra ran on the ChatGPT login. Per reading: one-shot $0.30-0.65, about two minutes; full engine about $2.60 for an article and $4.70 for a set of essays including its draft, 10-14 minutes.
 Readings, receipts with full prompts, and verdicts: `/home/evgeny/projects/the-analyst/data/study/reading_engines_2026_12_22/` (local, git-ignored).
+
+## After the study: one run through the service's own code (22 Dec)
+
+`logical_reading` on Chen 2025, called through `src/executor/reading_runner.py` on this machine with the real models: 542 seconds, $2.46, five calls, all finished normally. The findings list gave 11 rows; code found 20 of their 21 quotes in the article and dropped the row with the other one. The first attempt failed on the service's 120-second silence limit (see BUG_TRACKING, 2026-12-22); it cost $0.29 plus two abandoned Fable calls, at most about $2, whose use was not recorded. This run was not judged against anything: it shows that the service runs the flow, not how good the reading is.
