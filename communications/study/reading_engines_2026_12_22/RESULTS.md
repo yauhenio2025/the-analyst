@@ -35,7 +35,7 @@ A win needs the same winner in both reading orders. `held1` and `held2` are two 
 - Both judges are models. Astra 6.3 judged nothing (allowance used up); Gemini replaced it after Sonnet's verdicts were known, before its own.
 - In held1 and held2 the engine starts from the one-shot reading it is compared with, so this measures what the later steps add to a draft, not two unrelated readings.
 - Most margins are slight. Logic was tested on two texts.
-- The owner's blind reading of a Márkus pair is outstanding and outranks this table.
+- The owner's own blind reading of a Márkus pair outranks this table; see the last section for the verdict received.
 
 ## Cost
 
@@ -63,3 +63,16 @@ The owner objected to Gemini 3.1 Pro as an old model. Neon and Astra 6.3 judged 
 - Unchanged limits: the judges are models, the engine starts from the draft it is compared with, and the owner has not read the pair yet.
 
 Cost: Neon $8.99 (about $5 was expected; its answers run about three times as long as 3.1 Pro's), Astra $13.63. Whole piece of work, study and service runs: $113-115, the range being the two abandoned Fable calls.
+
+## The blind Márkus pair (22 Dec, key opened)
+
+The owner pasted a written verdict on the pair (A = plain1, B = engine4, held1). It prefers **B, the full engine, "fairly narrowly"**, and calls A "the better essay". Its author had not seen the four source texts and does not say who they are, so it is not recorded as the owner's own reading unless the owner says so. It does not test the moves.
+
+Its main objections, checked against Márkus:
+
+- *B's count of the 1981 senses is shaky*: **does not hold.** The 1983 essay defines the third, critical-philosophical sense with the same words the 1981 article uses for its "deeper philosophical meaning" ("expressions of the active-practical life-situation of definite ... social agents").
+- *A's explanation by autonomy is undercut by its own evidence*: **holds.** The two-sided formula is in the third sense already in 1983.
+- *A says failure by one's own standards takes over from contradiction*: **holds in part.** The chapter still says epochal works "attempt to solve the contradictions manifest in the life of these societies".
+- *Both treat as open a programme Márkus pursued elsewhere*: **holds, and is worse than the verdict says.** The 2011 chapter, one of the four supplied texts, refers in a footnote to "Why is There No Hermeneutics of Natural Sciences?" (Science in Context 1987, republished in the same volume). Sections 46-47 of that essay explain the norms of science from how the practice is historically constituted, against both relativism and universal anthropology. No Márkus reading or intermediate step in held1 (plain1, engine4, plain4) or held2 mentions it.
+
+For the design: when a reading says an author left something undone, the check should look for the author's own references to other work in the supplied texts, and otherwise limit the claim to those texts.
