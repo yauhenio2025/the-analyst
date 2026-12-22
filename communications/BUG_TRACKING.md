@@ -2,6 +2,19 @@
 
 Problem classes, root causes, files fixed. See global rules.
 
+## A silence limit set for one kind of model kills another (2026-12-22)
+
+**Problem Class**: a watchdog tuned to how older models behave. Newer Claude models send nothing while they think, so a healthy call looks stalled.
+
+**Root Cause**: `HEARTBEAT_TIMEOUT` (120 s) is tested when an event arrives, so the call was thrown away at the moment its answer began, paid for, and then retried up to five times with the same result. Fable 5.2 as second reader thinks for three to five minutes. The study's own script had no such limit, so only a real run through the service showed it. The socket's 300 s read limit was the next one in line.
+
+**Files Fixed**:
+- `src/llm/backends.py:58,334,376,424` - calls that think may be silent for 900 s; others keep 120 s. Test: `test_a_long_silent_think_is_not_taken_for_a_stall`.
+
+**Pattern to Watch For**: "No data for 120s -- stalled" in the logs with a thinking model. The Gemini and OpenRouter backends keep the same 120 s limit and have not been checked with models that think silently.
+
+**Seen along the way, not fixed**: `tests/test_page_loop_2026_09_07.py::test_a_page_loop_survives_a_restart_and_resumes_from_its_last_round` fails at random (5 of 30 runs on the code before this work): it reads `rounds_done` while the resumed thread is already running. And `EXCLUDED_PREFIXES` in `src/dossier/common.py` hides every engine whose key starts with `genealogy_` or `aoi_` from the catalogue, which is why the new engine is called `genealogical_reading`.
+
 ## Immediate SystemExit on SIGTERM in a process that hosts job threads (2026-09-05, evening)
 
 **Problem Class**: immediate `SystemExit` on SIGTERM in a process that hosts job threads. The web process runs dossier (and executor) jobs as daemon threads; Render sends SIGTERM to the old instance on every push to master (12 deploys on 2026-09-05) and the handler exited at once, so every thread died mid-LLM-call and boot recovery had to redo the whole step (reconnaissance restarted at 1 of 195 profiles before the checkpoint fix; after it, still lost the call in flight plus any step without a checkpoint).

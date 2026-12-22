@@ -165,3 +165,25 @@ def test_a_long_silent_think_is_not_taken_for_a_stall(monkeypatch, effort, survi
     else:
         with pytest.raises(TimeoutError, match="stalled"):
             run()
+
+
+@pytest.mark.parametrize("depth,steps", [("surface", ["draft"]), ("standard", ["draft", "second_reader", "check", "revise", "findings_list", "reading"])])
+def test_a_dossier_job_saves_every_call_and_the_reading_last(monkeypatch, depth, steps):
+    from src.executor import chain_runner as cr, reading_runner as rr
+    from src.executor.context_broker import split_ledger
+    from src.executor.ledger_walls import parse_rows
+    cap, _ = _records("genealogical_reading"); seen, saved, counted = [], [], []
+    monkeypatch.setattr(rr, "_default_call", _fake_calls(ANSWERS, seen))
+    monkeypatch.setattr(cr, "save_output", lambda **kw: saved.append(kw))
+    monkeypatch.setattr(cr, "update_job_tokens", lambda *a, **kw: counted.append(kw))
+    out = cr._run_engine_passes(cap_def=cap, focus_dimensions=None, document_text="", depth=depth, previous_engine_output=None, upstream_context="WHAT THE READER ASKED",
+                                    context_emphasis=None, engine_label=None, job_id="offline", phase_number=1.0, work_key="", model_hint="sonnet",
+                                    requires_full_documents=False, cancellation_check=None, documents=ONE)
+    assert [s["stance_key"] for s in saved] == steps and [s["pass_number"] for s in saved] == list(range(1, len(steps) + 1))
+    assert len(counted) == len(seen) == min(len(steps), 5) and out[-1].content == saved[-1]["content"]
+    assert all("sonnet" not in s[1] for s in seen if s[0] != "findings_list")   # the dossier's blanket hint does not replace the tested models
+    assert "WHAT THE READER ASKED" in seen[0][3]
+    if depth == "standard":
+        prose, ledger = split_ledger(saved[-1]["content"])
+        assert prose == ANSWERS["revise"] and [r.id for r in parse_rows(ledger)] == ["F1"] and saved[-1]["role"] == "synthesis"
+        assert {s["stance_key"]: s["role"] for s in saved}["check"] == "verification"
