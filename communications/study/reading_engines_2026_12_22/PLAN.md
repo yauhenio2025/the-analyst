@@ -107,3 +107,9 @@ Astra 6.3 judged nothing: the ChatGPT weekly allowance reached 99%. The rules as
 The owner objected to Gemini 3.1 Pro as second judge: it is an old model. Gemini 4 Neon judges the same held-out readings with the same prompt, through OpenRouter (`scripts/judge_again_2026_12_22.py`): engine4 against plain1 in both runs, engine4 against plain4 in the first. The readings are not rerun. engine1 against plain1 is left out to stay under the owner's $100 line.
 
 How it will be read: the test rule applied to Sonnet and Gemini 3.1 applies to Neon unchanged (more pairs won than lost against plain1, and not more lost than won against plain4). Neon replaces Gemini 3.1 as the second judge whichever way it goes; the 3.1 verdicts stay in the record. If Neon fails the rule, the claim that the engine beats a one-shot prompt is withdrawn.
+
+---
+
+# Amendment 5: Astra 6.3 as third judge (22 Dec, written before any of its verdicts and before reading Neon's)
+
+Astra 6.3 was the second judge in the original plan and dropped out when the Codex allowance ran out. The owner approved running it through OpenRouter (about $14-17, which takes the study past $100). Same 30 judgements, same prompt, same rule as Neon in Amendment 4. The judges that count are Sonnet 5.6, Gemini 4 Neon and Astra 6.3, each reported on its own. The claim that the engine beats a one-shot prompt stands only if all three pass the rule; if one fails, the result is reported as disputed between judges.
