@@ -192,6 +192,8 @@ def run_engine_call(
     from src.executor.output_budget import current as output_limit
     if output_limit() is not None:
         config['max_tokens'] = min(config['max_tokens'], output_limit())
+    from src.executor.output_budget import current_effort
+    method_effort = current_effort() if not force_no_thinking else None
     if force_no_thinking:
         config["effort"] = None
     label = label or f"Phase {phase_number}"
@@ -203,7 +205,7 @@ def run_engine_call(
     is_openrouter = config["model"].startswith("openrouter/")
     # OpenRouter: use STREAMING (their sync endpoint returns null choices for reasoning models).
     # Anthropic/Gemini: use sync on Render for speed.
-    use_sync = (PREFER_SYNC or force_no_thinking) and not is_openrouter
+    use_sync = (PREFER_SYNC or force_no_thinking) and not is_openrouter and not method_effort
 
     # For Anthropic sync, disable thinking (it works but we historically avoid it
     # to match production behavior). For Gemini sync, thinking works fine.
@@ -215,8 +217,10 @@ def run_engine_call(
     # Extended thinking on very large inputs (>100K tokens) is extremely slow
     # regardless of model — disable or downgrade to save time.
     total_input_chars = len(system_prompt) + len(user_message)
-    effort = config.get("effort")
-    if effort and total_input_chars > 400_000:
+    effort = method_effort or config.get("effort")
+    if method_effort:
+        pass  # the method was tested at this effort; it streams, so a long thinking phase does not hit the sync timeout
+    elif effort and total_input_chars > 400_000:
         logger.info(
             f"[{label}] Disabling thinking: {total_input_chars:,} chars "
             f"(~{total_input_chars // 4:,} tokens) too large"

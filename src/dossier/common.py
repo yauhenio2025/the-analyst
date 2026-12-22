@@ -170,6 +170,27 @@ def estimate_engine_run(corpus_chars: int, passes: int, model: str = "claude-son
     return round(per_pass * passes, 3), round(minutes_per_pass * passes, 1)
 
 
+def estimate_steps(steps: list[tuple[str, str, int]], corpus_chars: int) -> tuple[float, float]:
+    """(cost_usd, minutes) of (engine_key, depth, passes) steps. Engines of the reading shape are priced from what their
+    own models used in the study; the pass arithmetic assumes an older model without thinking."""
+    from src.executor.reading_runner import estimate_reading
+    from src.operationalizations.registry import get_operationalization_registry
+
+    cost = minutes = 0.0
+    plain = 0
+    for key, depth, passes in steps:
+        op = get_operationalization_registry().get(key)
+        if op is not None and op.process is not None and op.process.reading is not None:
+            usd, mins = estimate_reading(op.process, corpus_chars, op.mode_for_depth(depth) or "draft")
+            cost, minutes = cost + usd, minutes + mins
+        else:
+            plain += passes
+    if plain:
+        usd, mins = estimate_engine_run(corpus_chars, plain)
+        cost, minutes = cost + usd, minutes + mins
+    return round(cost, 3), round(minutes, 1)
+
+
 def compact_profiles(recon: Any) -> str:
     """Profiles as compact text for downstream prompts (anchors kept — they are reusable quotes)."""
     if recon is None:

@@ -16,7 +16,7 @@ from functools import lru_cache
 from pathlib import Path as FsPath
 from typing import Any, Optional
 
-from src.dossier.common import EXCLUDED_PREFIXES, SYNTHESIS_ENGINES, engine_catalog, estimate_engine_run, passes_for
+from src.dossier.common import EXCLUDED_PREFIXES, SYNTHESIS_ENGINES, engine_catalog, estimate_engine_run, estimate_steps, passes_for
 from src.dossier.schemas import DEPTHS, STEP_DEPTHS, Path, PathRequest, PathStep
 
 logger = logging.getLogger(__name__)
@@ -186,7 +186,7 @@ def _depth_estimates(reg_entry: dict, corpus_chars: Optional[int]) -> dict[str, 
         passes = int(dv.get("passes", 1) or 1)
         row: dict[str, Any] = {"passes": passes}
         if corpus_chars:
-            cost, minutes = estimate_engine_run(corpus_chars, passes)
+            cost, minutes = estimate_steps([(reg_entry.get("engine_key", ""), dk, passes)], corpus_chars)
             row["est_cost_usd"] = cost
             row["est_minutes"] = minutes
         out[dk] = row
@@ -326,7 +326,10 @@ def estimate_path(path: Path, corpus_chars: int, by_key: dict) -> tuple[float, f
     """(cost_usd, minutes, llm_calls) for an option from ITS OWN steps — so three options price differently."""
     passes = sum(passes_for(by_key.get(s.engine_key, {}), s.depth) for s in path.steps)
     passes = max(1, min(passes, 10))
-    engine_cost, engine_min = estimate_engine_run(corpus_chars, passes)
+    if passes < 10:
+        engine_cost, engine_min = estimate_steps([(s.engine_key, s.depth, passes_for(by_key.get(s.engine_key, {}), s.depth)) for s in path.steps], corpus_chars)
+    else:
+        engine_cost, engine_min = estimate_engine_run(corpus_chars, passes)
     own_cost, own_min = estimate_engine_run(corpus_chars, 3)  # plan, tables, compose + figure plan
     return round(engine_cost + own_cost, 2), round(engine_min + own_min + 2, 1), passes + 4
 

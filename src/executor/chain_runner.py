@@ -268,7 +268,7 @@ def _run_engine_passes(
     # extract → verify → synthesize with per-step model routing instead of stance passes.
     _op = get_operationalization_registry().get(cap_def.engine_key)
     _mode = _op.mode_for_depth(depth) if _op is not None else None
-    if _mode in ("oneshot", "oneshot_checked") and _op.process is not None:
+    if _mode in ("oneshot", "oneshot_checked", "draft", "second_reader") and _op.process is not None:
         return _run_engine_process(
             cap_def=cap_def, spec=_op.process, document_text=document_text, depth=depth,
             documents=documents, document_context=document_context,
@@ -580,12 +580,14 @@ def _run_engine_process(
     document_context: str = "",
 ) -> list[EngineCallResult]:
     """Run the engine's process and persist every call as a pass output. `mode` is `dvs` (the chain),
-    `oneshot` (one call) or `oneshot_checked` (one call, then the critic, rulings applied by code).
+    `oneshot` (one call), `oneshot_checked` (one call, then the critic, rulings applied by code), or, for an engine with
+    `process.reading`, `draft` / `second_reader` (src/executor/reading_runner.py).
 
     The final synthesis is the last pass (what the desks read); the extraction and verification calls are
     saved before it as receipts, roles `extraction` and `verification`.
     """
     from src.executor.process_runner import run_oneshot_checked, run_process
+    from src.executor.reading_runner import run_reading
 
     # Preserve source boundaries before the process decides whether to run corpus dimensions.
     # The text form remains available to legacy stance engines and their auto-chunking path.
@@ -631,7 +633,10 @@ def _run_engine_process(
 
     with _events_context.scope(job_id=job_id, phase=_events_context.phase_key(phase_number), engine=cap_def.engine_key,
                                pass_name=f"process {mode}", stance=None, work_key=work_key or None):
-        if mode in ("oneshot", "oneshot_checked"):
+        if mode in ("draft", "second_reader"):
+            run = run_reading(cap_def, spec, sources, mode=mode, depth=depth, cancellation_check=cancellation_check,
+                              on_call=_persist, upstream_context=upstream)
+        elif mode in ("oneshot", "oneshot_checked"):
             run = run_oneshot_checked(
                 cap_def, spec, sources, depth=depth, check=(mode == "oneshot_checked"),
                 model_hint=model_hint, cancellation_check=cancellation_check, on_call=_persist, upstream_context=upstream,
@@ -642,8 +647,8 @@ def _run_engine_process(
                 cancellation_check=cancellation_check, on_call=_persist, upstream_context=upstream,
             )
         # The applied ledger is the engine's product: persisted as the last pass so the desks read it
-        if (mode == "oneshot_checked" or spec.scoped_outcomes) and results and run.final_content != results[-1].content:
-            stance = "checked" if mode == "oneshot_checked" else "scope_assessed"
+        if (mode in ("oneshot_checked", "second_reader") or spec.scoped_outcomes) and results and run.final_content != results[-1].content:
+            stance = {"oneshot_checked": "checked", "second_reader": "reading"}.get(mode, "scope_assessed")
             counter["n"] += 1
             save_output(job_id=job_id, phase_number=phase_number, engine_key=cap_def.engine_key, pass_number=counter["n"],
                         content=run.final_content, work_key=work_key, stance_key=stance, role="synthesis",

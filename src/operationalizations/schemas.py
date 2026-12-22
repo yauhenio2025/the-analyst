@@ -91,12 +91,14 @@ class DepthSequence(BaseModel):
         description="Key of the engine's process (see ProcessSpec) that runs at this depth instead of "
         "stance passes. When set, `passes` is ignored. Study 2026-09-04: extract → verify → synthesize.",
     )
-    mode: Optional[Literal["oneshot", "oneshot_checked", "dvs", "stances"]] = Field(
+    mode: Optional[Literal["oneshot", "oneshot_checked", "dvs", "stances", "draft", "second_reader"]] = Field(
         default=None,
         description="How this depth executes (frontier study 2026-09-05): `oneshot` = one call with the process's "
         "question sets and method cards on the strong tier; `oneshot_checked` = that call, then the mid-tier critic "
         "over its findings, rulings applied to the ledger by code (the default for a reading); `dvs` = the full "
-        "extract → verify → synthesize chain (desk-facing, corpora); `stances` = the stance passes listed in `passes`. "
+        "extract → verify → synthesize chain (desk-facing, corpora); `stances` = the stance passes listed in `passes`; "
+        "`draft` = one free reading, no ledger; `second_reader` = that draft, an independent second reader running the engine's "
+        "moves, a check that rules, a revision (study 2026-12-22; both need `process.reading`). "
         "When unset: `dvs` if `process` is set, else `stances`.",
     )
 
@@ -149,6 +151,28 @@ class ProcessStep(BaseModel):
     max_rows: int = Field(20, description="Extraction: rows per dimension call")
 
 
+class ReadingMove(BaseModel):
+    """One way of looking that finds what a first reading misses. Not a heading, and most find nothing on a given text."""
+
+    key: str
+    do: str = Field(..., description="What to set against what")
+    beware: str = Field(..., description="The false find this move tends to produce")
+
+
+class ReadingSpec(BaseModel):
+    """An engine as a question and moves (study 2026-12-22). The blocks all such engines share are in reading_blocks.yaml."""
+
+    task: str = Field(..., description="The plain expert request the draft answers; {what} and {dev} are filled for one text or several works")
+    question: str = Field(..., description="What the second reader is after, and how far outside knowledge may be used")
+    moves: list[ReadingMove] = Field(..., min_length=1)
+    corpus_moves: list[ReadingMove] = Field(default_factory=list, description="Added when several works are read together")
+    words_one: str = "1,800 to 2,500"
+    words_several: str = "2,300 to 3,000"
+    models: dict[Literal["draft", "second_reader", "check", "revise", "findings_list"], str] = Field(
+        ..., description="Model per role. The pairing is part of what was tested, so a plan's model hint does not change it")
+    effort: Literal["low", "medium", "high"] = "high"
+
+
 class MethodReference(BaseModel):
     engine_key: str
     version: int = Field(ge=1)
@@ -170,6 +194,7 @@ class ProcessSpec(BaseModel):
     )
     dimensions: list[ProcessDimension] = Field(default_factory=list)
     steps: list[ProcessStep] = Field(default_factory=list)
+    reading: Optional[ReadingSpec] = Field(None, description="Set for engines run by the `draft` and `second_reader` modes instead of dimensions and steps")
     routing: dict[str, str] = Field(
         default_factory=dict,
         description="model tier → model id (cheap / mid / strong). Overridable per call, by env PROCESS_ROUTING_<TIER>, and by the plan's model_hint (strong tier).",
