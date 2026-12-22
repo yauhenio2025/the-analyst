@@ -20,7 +20,7 @@ A win needs the same winner in both reading orders. `held1` and `held2` are two 
 ## What it supports
 
 1. The run of four steps (draft, independent second reader, check that only rules, revision) beats one call.
-2. The moves add something on top, clearly on Elling and Castoriadis (both judges), and nothing or less than nothing on Márkus. Five cases, one run: weak evidence either way.
+2. ~~The moves add something on top, clearly on Elling and Castoriadis (both judges), and nothing or less than nothing on Márkus.~~ Withdrawn after Gemini 4 Neon and Astra 6.3 judged the same readings: see "Current judges" below.
 3. Moves inside a single prompt are not a dependable cheap version.
 
 ## Checks
@@ -45,3 +45,21 @@ Readings, receipts with full prompts, and verdicts: `/home/evgeny/projects/the-a
 ## After the study: one run through the service's own code (22 Dec)
 
 `logical_reading` on Chen 2025, called through `src/executor/reading_runner.py` on this machine with the real models: 542 seconds, $2.46, five calls, all finished normally. The findings list gave 11 rows; code found 20 of their 21 quotes in the article and dropped the row with the other one. The first attempt failed on the service's 120-second silence limit (see BUG_TRACKING, 2026-12-22); it cost $0.29 plus two abandoned Fable calls, at most about $2, whose use was not recorded. This run was not judged against anything: it shows that the service runs the flow, not how good the reading is.
+
+## Current judges: Gemini 4 Neon and Astra 6.3 (22 Dec, Amendments 4 and 5)
+
+The owner objected to Gemini 3.1 Pro as an old model. Neon and Astra 6.3 judged the same readings with the same prompt through OpenRouter, 30 judgements each. Pairs won / split / lost:
+
+| pair | Sonnet 5.6 | Gemini 4 Neon | Astra 6.3 | (Gemini 3.1 Pro, replaced) |
+|---|---|---|---|---|
+| engine4 / plain1, ten pairs | 10 / 0 / 0 | 9 / 1 / 0 | 10 / 0 / 0 | 5 / 5 / 0 |
+| engine4 / plain4, five pairs | 2 / 3 / 0 | 0 / 5 / 0 | 1 / 2 / 2 | 2 / 2 / 1 |
+
+**By the letter of Amendment 5 the result is disputed**: Astra fails the second half of the rule (engine4 lost more pairs than it won against plain4). The dispute is about the moves. On the first half, engine against one-shot, no current judge preferred the one-shot reading in any pair.
+
+- **The four steps beat one call.** 29 of 30 pairs, one split. Of the 59 single judgements for the engine, 28 were called clear and 31 slight.
+- **The moves have no demonstrated value.** Over the three current judges: 3 won, 10 split, 2 lost. Neon chose whichever reading came second in all ten judgements, so it says nothing here. Astra's complaint on Hegel, Castoriadis and Márkus is that the version with moves reaches for outside genealogies and claims more than the passages show; it flagged about as many errors in both (45 and 41).
+- Order of presentation: on engine4 / plain1 Neon chose the first reading 9 times and the second 11, Astra 10 and 10.
+- Unchanged limits: the judges are models, the engine starts from the draft it is compared with, and the owner has not read the pair yet.
+
+Cost: Neon $8.99 (about $5 was expected; its answers run about three times as long as 3.1 Pro's), Astra $13.63. Whole piece of work, study and service runs: $113-115, the range being the two abandoned Fable calls.
