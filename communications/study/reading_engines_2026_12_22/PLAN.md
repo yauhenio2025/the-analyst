@@ -64,3 +64,32 @@ Deleted: section briefs, row quotas, answer shapes per dimension, id markers in 
 - Pass, unchanged in substance: over the held-out case-runs `engine4` wins more than it loses against `plain1` with each judge, a win needing the same winner in both orders, and does not lose to `plain4`.
 - Tuning ends with round 2. Any later change needs new held-out texts.
 - API cap $70 in all (expected about $60, of which $4.72 is spent).
+
+---
+
+# Amendment 2: freeze (22 Dec, after development round 2, before any held-out text was run)
+
+**Round 2 result** (version 2, commit e8117a9; three development cases; Sonnet 5.6, both orders):
+
+| pair | Harris | Zambrana | Deutschmann |
+|---|---|---|---|
+| engine4 / plain1 | engine4 (slight, clear) | engine4 (clear, clear) | engine4 (slight, slight) |
+| engine4 / plain4 | engine4 (slight, slight) | split | split |
+| engine1 / plain1 | engine1 (slight, slight) | engine1 (slight, clear) | plain1 (slight, slight) |
+
+These are the tuning texts, so this is not evidence that the engines work. `plain4` coming close says the extra steps carry much of the gain.
+Errors the check let through: a two-sided dilemma reported as one side (Deutschmann on definitions of religion); "nothing earlier was put in those terms" (Harris, argument four).
+
+**Frozen.** No change to the three records or to the prompts in the runner until the held-out runs are judged.
+
+**Cost.** Round 2 cost $20.54 against an estimate of $13 (Fable's step costs $1.00-1.90). Spent $25.26. Held-out estimate: run 1, all arms, $35; run 2, plain1 and engine4, $18; judging $8; total about $86. Cap raised from $70 to $92, decided before any held-out run so that the second run does not depend on how the first turns out.
+
+**Astra 6.3** judges engine4/plain1 in run 1 and stops by itself at 99% of the weekly allowance.
+
+SHA-256 of the frozen files:
+```
+7b916a01941246144ee7ba0a83dd83a2fa2e69df195577988b95cd583a577b37  communications/study/reading_engines_2026_12_22/shared.yaml
+d0bb4a47c7229c0e7d5f422b3b0db000870da8bb260c93913519143cc58c0798  communications/study/reading_engines_2026_12_22/genealogy.yaml
+710e398c2262cd9386bd8b3a6180f117ae19f7c56bce5abb99cdfe1599862987  communications/study/reading_engines_2026_12_22/logic.yaml
+f1a67295a22c13bd23eef23100cbe9ab5e2ad464652dcd8be695fbf54002b2e8  scripts/study_reading_engines_2026_12_22.py
+```

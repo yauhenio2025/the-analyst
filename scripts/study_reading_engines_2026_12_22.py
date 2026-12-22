@@ -17,7 +17,7 @@ MAIN = pathlib.Path('/home/evgeny/projects/the-analyst')                     # s
 ENG = ROOT / 'communications/study/reading_engines_2026_12_22'
 OUT = MAIN / 'data/study/reading_engines_2026_12_22'
 IDEAS, MARKUS = MAIN / 'data/study/sources_ideas', pathlib.Path('/home/evgeny/projects/markus/markdown')
-CAP_USD = 70.0
+CAP_USD = 92.0
 PRICE = {'claude-fable-5-2': (8.0, 40.0), 'claude-opus-5-6': (4.0, 20.0), 'claude-sonnet-5-6': (2.0, 10.0)}    # USD per million tokens, 22 Dec 2026
 FABLE, OPUS, SONNET, ASTRA = 'claude-fable-5-2', 'claude-opus-5-6', 'claude-sonnet-5-6', 'gpt-6.3-astra'
 CASES = {   # case: (engine, held out?, {document key: file})
@@ -51,6 +51,14 @@ def spent() -> float:
     return sum(json.loads(p.read_text()).get('cost_usd') or 0 for p in OUT.rglob('receipts/*.json'))
 
 
+def astra_used() -> float:
+    """Share of the weekly ChatGPT allowance used, from the newest Codex session that reports it."""
+    for f in sorted(pathlib.Path.home().glob('.codex/sessions/*/*/*/*.jsonl'), key=lambda x: x.stat().st_mtime, reverse=True)[:20]:
+        m = re.findall(r'"primary":\{"used_percent":([\d.]+)', f.read_text(encoding='utf-8', errors='replace'))
+        if m: return float(m[-1])
+    return 100.0
+
+
 def sources(case: str) -> str:
     return '\n\n'.join(f'<document key="{k}">\n{p.read_text(encoding="utf-8")}\n</document>' for k, p in CASES[case][2].items())
 
@@ -61,6 +69,7 @@ def call(path: pathlib.Path, model: str, system: str, source: str, ask: str, eff
     rec_path = path.parent / 'receipts' / (path.stem + '.json'); rec_path.parent.mkdir(parents=True, exist_ok=True); t0 = time.time()
     rec = {'step': path.stem, 'model': model, 'effort': effort, 'system': system, 'ask': ask, 'source_sha256': hashlib.sha256(source.encode()).hexdigest(), 'cost_usd': 0.0}
     if model == ASTRA:
+        if astra_used() >= 99: raise RuntimeError('ChatGPT weekly allowance nearly used; further calls would draw on paid credits')
         prompt = f'Do not use any tools or read any files; everything you need is below. Answer with the finished text only.\n\n# INSTRUCTIONS\n{system}\n\n# SOURCE\n{source}\n\n# TASK\n{ask}'
         env = {k: v for k, v in os.environ.items() if not k.endswith('_API_KEY')}; tmp = path.with_suffix('.tmp'); empty = OUT / 'empty'; empty.mkdir(parents=True, exist_ok=True)
         r = subprocess.run(['codex', 'exec', '--skip-git-repo-check', '-s', 'read-only', '-m', model, '-c', f'model_reasoning_effort={effort}', '-o', str(tmp), '-'], input=prompt, capture_output=True, text=True, env=env, cwd=empty, timeout=2400)
