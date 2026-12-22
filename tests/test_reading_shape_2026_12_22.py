@@ -19,6 +19,13 @@ TWO = {"early": "Ideology is the culture of an alienated society, and critique m
        "late": "Ideology is the culture of an alienated society, and critique must confront it with life. Marx is quoted here with two objections throughout the whole essay. The cure is a new culture that speaks to real life directly."}
 
 
+def _as_studied(text):
+    """The check without the one line added after the study."""
+    added = [x for x in text.splitlines(True) if x.startswith("- Left undone:")]
+    assert len(added) == 1
+    return text.replace(added[0], "")
+
+
 def _records(key):
     return get_engine_registry().get_capability_definition(key), get_operationalization_registry().get(key)
 
@@ -32,7 +39,7 @@ def test_the_engine_records_are_the_ones_that_were_tested(key, study):
     assert r.question == frozen["question"] and r.task == shared["plain_task"][study]
     for mine, theirs in ((r.moves, frozen["moves"]), (r.corpus_moves, frozen["corpus_moves"])):
         assert [(m.key.replace("_", " "), m.do, m.beware) for m in mine] == [(m["key"], m["do"], m["beware"]) for m in theirs]
-    assert all(rc.blocks()[k] == shared[k] for k in ("writing", "finding", "cards", "check", "revise"))
+    assert all(rc.blocks()[k] == shared[k] for k in ("writing", "finding", "cards", "revise")) and _as_studied(rc.blocks()["check"]) == shared["check"]
 
 
 @pytest.mark.parametrize("key,study", ENGINES.items())
@@ -56,7 +63,22 @@ def test_the_service_sends_the_prompts_that_were_tested(key, study, documents, t
             ("engine4", "3_check"): ("check", rc.check_prompt(key, documents, "DRAFT", "CARDS")), ("engine4", "final"): ("revise", rc.revise_prompt(key, r, documents, "DRAFT", "CARDS", "RULINGS"))}
     assert set(mine) == set(sent)
     for step, (role, p) in mine.items():
-        assert (r.models[role], p.system, p.user) == sent[step], step
+        assert (r.models[role], p.system, _as_studied(p.user) if role == "check" else p.user) == sent[step], step
+
+
+PLAIN = ("conceptual_reading", "dialectical_reading", "evidential_reading")
+
+
+@pytest.mark.parametrize("key", PLAIN)
+@pytest.mark.parametrize("documents", [ONE, TWO], ids=["one text", "several works"])
+def test_an_engine_without_moves_sends_the_studys_plain_second_reader(key, documents):
+    cap, op = _records(key); r = op.process.reading
+    shared = yaml.safe_load((STUDY / "shared.yaml").read_text())
+    p = rc.second_reader_prompt(key, r, documents)
+    assert cap is not None and not r.moves and op.mode_for_depth("standard") == "second_reader" and op.mode_for_depth("surface") == "draft"
+    assert p.user == (f"{rc.source_text(documents)}\n\nRead the whole source closely and return what is most worth saying about it. "
+                      f"Keep at most 14 findings, the best you have.\n\n{shared['finding']}\n\n{shared['cards']}")
+    assert p.system == rc.draft_prompt(key, r, documents).system and "{" not in p.system
 
 
 def _fake_calls(answers, seen):
@@ -128,11 +150,11 @@ def test_the_light_route_serves_the_draft_and_refuses_the_long_run():
     assert out["final_output"] == "THE DRAFT" and [s[0] for s in seen] == ["draft"] and out["model"] == "claude-opus-5-6"
 
 
-def test_both_engines_are_offered_with_the_cost_the_study_measured():
+def test_the_engines_are_offered_with_the_cost_the_study_measured():
     from src.dossier.catalog import purpose_catalog
     c = purpose_catalog("analyst", corpus_chars=61_000, n_docs=1)
     offered = {e["engine_key"]: e for g in c["groups"] for e in g["engines"]}
-    for key in ENGINES:
+    for key in (*ENGINES, *PLAIN):
         d = offered[key]["depths"]
         assert 0.2 < d["surface"]["est_cost_usd"] < 0.6 and 2.2 < d["standard"]["est_cost_usd"] < 3.5 and d["standard"]["est_minutes"] > 10
         assert next(r for r in c["recipes"] if r["key"] == key)["est_cost_usd"] > 2.2

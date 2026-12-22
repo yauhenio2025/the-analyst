@@ -93,6 +93,9 @@ def draft_prompt(engine_key: str, spec: ReadingSpec, documents: dict[str, str], 
 
 def second_reader_prompt(engine_key: str, spec: ReadingSpec, documents: dict[str, str], context: str = "") -> ProcessPrompt:
     several, b = len(documents) > 1, blocks()
+    if not spec.moves:
+        ask = f"Read the whole source closely and return what is most worth saying about it. Keep at most 14 findings, the best you have.\n\n{b['finding']}\n\n{b['cards']}"
+        return _prompt(engine_key, "second_reader", "extract", _task(spec, several), documents, ask, context)
     moves = "\n".join(f"- **{m.key.replace('_', ' ')}**: {m.do} Beware of {m.beware}." for m in spec.moves + (spec.corpus_moves if several else []))
     aligned = shared_passages(documents) if several else ""
     ask = ("Work through every move below on the whole source, one at a time. Look especially for passages far apart that bear on each other. "

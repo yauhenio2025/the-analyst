@@ -160,11 +160,12 @@ class ReadingMove(BaseModel):
 
 
 class ReadingSpec(BaseModel):
-    """An engine as a question and moves (study 2026-12-22). The blocks all such engines share are in reading_blocks.yaml."""
+    """An engine as one expert request run in four steps (study 2026-12-22). Moves are optional: the steps gave the gain, moves on top
+    of them showed none. The blocks all such engines share are in reading_blocks.yaml."""
 
     task: str = Field(..., description="The plain expert request the draft answers; {what} and {dev} are filled for one text or several works")
-    question: str = Field(..., description="What the second reader is after, and how far outside knowledge may be used")
-    moves: list[ReadingMove] = Field(..., min_length=1)
+    question: str = Field("", description="With moves: what the second reader is after, and how far outside knowledge may be used")
+    moves: list[ReadingMove] = Field(default_factory=list, description="Empty: the second reader reads freely for the same request")
     corpus_moves: list[ReadingMove] = Field(default_factory=list, description="Added when several works are read together")
     words_one: str = "1,800 to 2,500"
     words_several: str = "2,300 to 3,000"

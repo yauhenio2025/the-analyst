@@ -1,0 +1,29 @@
+# Evidential reading: one expert request run in the four steps of src/executor/reading_runner.py, without moves. In the study of 2026-12-22
+# (communications/study/reading_engines_2026_12_22/RESULTS.md) the steps gave the gain and moves on top of them showed none.
+engine_key: evidential_reading
+engine_name: Evidential reading
+stance_operationalizations: []
+depth_sequences:
+- depth_key: surface
+  mode: draft
+- depth_key: standard
+  mode: second_reader
+- depth_key: deep
+  mode: second_reader
+process:
+  key: reading
+  description: How does this text get from its evidence to its conclusions, and how far do they really reach?
+  dimensions: []
+  steps: []
+  reading:
+    task: >-
+      You are an expert in the methods of history and the social sciences. Give a reading of how the supplied {what} gets from evidence to
+      conclusions: which cases, sources and figures carry the weight, what is inferred from them, which rival explanations remain open, and how far
+      the conclusions really reach{dev}.
+    models:
+      draft: claude-opus-5-6
+      second_reader: claude-fable-5-2
+      check: claude-opus-5-6
+      revise: claude-opus-5-6
+      findings_list: claude-sonnet-5-6
+    effort: high
