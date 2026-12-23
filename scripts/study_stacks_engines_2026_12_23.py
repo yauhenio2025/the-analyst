@@ -55,8 +55,11 @@ def astra(path, system, user, effort='high'):
     with ASTRA_SLOTS:
         if STOP.is_set(): raise RuntimeError('stopped')
         t0, text, rec = time.time(), '', {'model': ASTRA, 'effort': effort, 'system': system, 'user': user}
-        r = subprocess.run(['ssh', '-o', 'BatchMode=yes', '-o', 'ServerAliveInterval=30', 'mac-studio', f'cd ~/fleet/engines_1223 && codex exec -m {ASTRA} -c model_reasoning_effort={effort} --skip-git-repo-check --sandbox read-only --ephemeral --json -'],
+        for attempt in range(4):      # the Mac refuses a burst of new connections: wait and try again
+          if attempt: time.sleep(10 * attempt + random.random() * 10)
+          r = subprocess.run(['ssh', '-o', 'BatchMode=yes', '-o', 'ServerAliveInterval=30', 'mac-studio', f'cd ~/fleet/engines_1223 && codex exec -m {ASTRA} -c model_reasoning_effort={effort} --skip-git-repo-check --sandbox read-only --ephemeral --json -'],
                            input=f'{system}\n\n{user}{NOTOOLS}', capture_output=True, text=True, timeout=3000)
+          if r.returncode != 255: break
     for line in r.stdout.splitlines():
         try: e = json.loads(line)
         except ValueError: continue
@@ -147,6 +150,43 @@ ASK = """The material: `technofeudalism_2023` is Yanis Varoufakis's Technofeudal
 What is wanted is a memo on where the technofeudal argument comes from: its origins and sources in his work before this book. Which parts of it were already there, since when, and doing what job for which conclusion? What had to change, and what did he have to give up or stop saying, for them to become this argument? What is new in 2023? Whom does he draw on, named and unnamed? Give every quotation from him its work and page, thus: (Global Minotaur, p. 23); the page numbers are those of the PDF files. The dates matter: the reader must be able to see the order in which the pieces arrived."""
 
 
+SORT = """Readers went through every page of ten earlier books by Yanis Varoufakis looking for the origins of the argument of Technofeudalism (2023), which has these elements:
+
+{elements}
+
+Their passages are below, numbered, in order of date. They overlap and are of very unequal worth. Choose what a historian needs to write where the argument came from: at most 210 passages. For each element keep the EARLIEST real form, each later one that adds or changes something, and what stands against it; keep sources he names; keep what no element covers if it matters. Drop repetitions, shared words without shared work, and remote analogies. Do not favour the well-known books: an early or unexpected passage that does the same work is worth more than a late one that repeats it.
+Answer with one JSON object: {{"keep": [numbers], "decisive": [the 60 numbers at most that deserve to be read with their surrounding text]}}"""
+
+
+def repeated(tf, T):
+    """Sentences of the 2023 book that stand, or nearly, in an earlier one."""
+    import difflib
+    def sents(t):
+        out, pg = [], '?'
+        for piece in re.split(r'(\[PDF p\. \d+\])', t):
+            m = re.fullmatch(r'\[PDF p\. (\d+)\]', piece)
+            if m: pg = m.group(1); continue
+            for s in re.split(r'(?<=[.!?])[’”"\']?\s+', re.sub(r'\s+', ' ', piece)):
+                w = re.findall(r'[a-z]+', s.lower())
+                if len(w) >= 9: out.append((pg, s.strip(), w))
+        return out
+    new = sents(tf); found = []
+    for k in WORKS:
+        old, index = sents(T[k]), {}
+        for j, (_, _, w) in enumerate(old):
+            for g in zip(w, w[1:], w[2:], w[3:]): index.setdefault(g, set()).add(j)
+        for pg, s, w in new:
+            hits = {}
+            for g in zip(w, w[1:], w[2:], w[3:]):
+                js_ = index.get(g, ())
+                if len(js_) < 6:
+                    for j in js_: hits[j] = hits.get(j, 0) + 1
+            for j in sorted(hits, key=hits.get, reverse=True)[:2]:
+                r = difflib.SequenceMatcher(None, w, old[j][2], autojunk=False).ratio()
+                if r >= .55 and not re.search(r'all rights reserved|penguin|copyright|isbn|publish', s, re.I): found.append((k, r, f'- {WORKS[k][1]}, p. {old[j][0]}: “{old[j][1][:400]}”\n  Technofeudalism, p. {pg}: “{s[:400]}”')); break
+    return [x for _, _, x in found]
+
+
 def varoufakis():
     texts = V / 'texts'; texts.mkdir(parents=True, exist_ok=True)
     for k, (f, *_ ) in (WORKS | {'technofeudalism_2023': TF}).items():
@@ -179,20 +219,28 @@ def varoufakis():
             if not held(x['quote'], sq[k]): lost += 1; continue
             rows.append(x | {'work': k})
     print(len(rows), 'passages kept,', lost, 'dropped (words not in the text)', flush=True)
-    names = {e['id']: e['name'] for e in m['elements']}; out = []
+    names = {e['id']: e['name'] for e in m['elements']}
     def around(k, x, pad):
         t = T[k]; words = [re.escape(w) for w in re.findall(r'\w+', re.split(r'…|\.\.\.', x['quote'])[0])[:7]]
         hit = re.search(r'\W+'.join(words), t) if words else None
         if not hit: return x['quote'], x.get('page')
         a, b = max(0, hit.start() - pad), min(len(t), hit.start() + len(x['quote']) + pad); pg = re.findall(r'\[PDF p\. (\d+)\]', t[:hit.start()])
         return re.sub(r'\s+', ' ', t[a:b]).strip(), pg[-1] if pg else x.get('page')
-    for n, x in enumerate(sorted(rows, key=lambda x: list(WORKS).index(x['work'])), 1):
-        txt, pg = around(x['work'], x, {'central': 500, 'supporting': 220}.get(x['weight'], 60)); x.update(n=n, page=pg)
-        out.append(f"[{n}] {WORKS[x['work']][1]} ({WORKS[x['work']][2]}), p. {pg}" + (f", {x['speaker']} speaking" if x.get('speaker') and 'arouf' not in x['speaker'] else '')
-                   + f"\n“… {txt} …”\nReader: {x['kind']} · {names.get(x['element'], x['element'])} · {x['here']} Different in 2023: {x['change']}")
-    doss = '\n\n'.join(out); (V / 'dossier.md').write_text(doss, encoding='utf-8'); (V / 'passages.json').write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding='utf-8')
-    print('dossier', len(doss), 'characters', flush=True)
-    if len(doss) > 380000: raise SystemExit('dossier too large for one reading: trim first')
+    rows.sort(key=lambda x: list(WORKS).index(x['work']))
+    def entry(x, pad):
+        txt, pg = around(x['work'], x, pad); x['page'] = pg
+        return (f"[{x['n']}] {WORKS[x['work']][1]} ({WORKS[x['work']][2]}), p. {pg}" + (f", {x['speaker']} speaking" if x.get('speaker') and 'arouf' not in x['speaker'] else '')
+                + f"\n“… {txt} …”\nReader: {x['kind']} · {names.get(x['element'], x['element'])} · {x['here']} Different in 2023: {x['change']}")
+    for n, x in enumerate(rows, 1): x['n'] = n
+    whole = '\n\n'.join(entry(x, 60) for x in rows); (V / 'dossier_all.md').write_text(whole, encoding='utf-8')
+    (V / 'passages.json').write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding='utf-8')
+    keep = js(opus(V / 'sorted.json', 'You are an exact historian of ideas.', SORT.format(elements=elements) + '\n\nTHE PASSAGES\n\n' + whole))
+    ids = {int(i) for i in keep['keep']}; top = {int(i) for i in keep['decisive']}; print(len(ids | top), 'passages chosen,', len(top), 'decisive', flush=True)
+    doss = '\n\n'.join(entry(x, 450 if x['n'] in top else 120) for x in rows if x['n'] in ids | top)
+    again = repeated(tf, T); print(len(again), 'sentences of the 2023 book found again in earlier ones', flush=True)
+    if again: doss = 'SENTENCES OF THE 2023 BOOK THAT REPEAT OR REWORK A SENTENCE OF AN EARLIER ONE (lined up by a script)\n' + '\n'.join(again) + '\n\nPASSAGES FROM THE EARLIER BOOKS\n\n' + doss
+    (V / 'dossier.md').write_text(doss, encoding='utf-8'); print('dossier', len(doss), 'characters', flush=True)
+    if len(doss) > 340000: raise SystemExit('dossier too large for one reading')
     engine(V / 'engine', 'genealogical_reading', {'earlier_passages': doss, 'technofeudalism_2023': tf}, ASK, folder=texts); one_shot.result()
 
 
@@ -233,7 +281,8 @@ def pillar():
         return engine(P / a, keys[a], docs, PCTX)
     each(arm, [*keys, 'plain'], 4)
     essays = {a: P / a / 'final.md' for a in [*keys, 'plain']} | {f'{a}_draft': P / a / '1_draft.md' for a in keys}
-    essays = {a: p for a, p in essays.items() if p.exists()}
+    missing = [a for a, p in essays.items() if not p.exists()]
+    if missing: raise SystemExit(f'no judging before every essay is there: {missing}')
     each(lambda a: opus(P / 'lists' / f'{a}.json', 'You are exact.', LIST + essays[a].read_text(encoding='utf-8'), 'low'), essays)
     claims = [dict(arm=a, **x) for a in essays for x in js((P / 'lists' / f'{a}.json').read_text(encoding='utf-8'))['findings']]
     random.Random(1223).shuffle(claims)
