@@ -5,6 +5,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added (2026-12-23, engines on the user's own material)
+- Two trials of the reading engines, on Varoufakis's books and on a Stacks theory pillar ([RESULTS.md](communications/study/stacks_engines_2026_12_23/RESULTS.md); scripts `scripts/study_stacks_engines_*_2026_12_23.py`). No service code changed.
+
 ### Added (2026-12-23, reading engines without moves)
 - `conceptual_reading`, `dialectical_reading`, `evidential_reading`: one expert request each in the four steps ([definitions](src/operationalizations/definitions/), [reading_composer.py](src/stages/reading_composer.py)); in the purpose catalogue and as recipes. `ReadingSpec.moves` is optional.
 - [readings_on_subscription.py](scripts/readings_on_subscription.py): tries a reading engine on the Claude login.
