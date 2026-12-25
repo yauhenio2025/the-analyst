@@ -94,12 +94,26 @@ def sources(body, own, T, title, whole):
             for u in ([] if hit else [*whole, *(x for x in T if x not in whole)]):
                 s, at = marks(u); i = s.find(long)
                 if i >= 0: pg = next((c for n, c in reversed(at) if n <= i), (None, None)); hit = ref(u, *pg); break
+        if not hit and len(long) >= 36:      # a misprint or a scanning error inside the passage: one half of the quotation is enough to place it
+            for half in (long[:max(18, len(long) // 2)], long[-max(18, len(long) // 2):]):
+                u = next((u for u in [*whole, *(x for x in T if x not in whole)] if half in marks(u)[0]), None)
+                if u: s, at = marks(u); i = s.find(half); hit = ref(u, *next((c for n, c in reversed(at) if n <= i), (None, None))); break
         if hit: found[q] = hit
         else: lost.append(q)
     return found, lost
 
 
+CEILING = 0.90      # of the week's Claude allowance: past it no new pillar is started (the user's own work comes first)
+def week():
+    r = subprocess.run(['claude', '-p', '--model', 'claude-haiku-5-5', '--safe-mode', '--strict-mcp-config', '--tools', '', '--no-session-persistence', '--output-format', 'stream-json', '--verbose'],
+                       input='Reply with: ok', capture_output=True, text=True, env=S.ENV, cwd=S.EMPTY, timeout=120).stdout
+    seen = [json.loads(x)['rate_limit_info'] for x in r.splitlines() if '"rate_limit_event"' in x]
+    return max([(i.get('unifiedWindows') or {}).get('seven_day', {}).get('utilization') or 0 for i in seen] or [0])
+
+
 def read(slug):
+    used = week()
+    if used >= CEILING: print('NOT STARTED', slug, f'week at {used}', flush=True); return
     d, rec = fetch(slug); own, T, title, whole, docs, n = material(d, rec); abroad = foreign(T)
     print(slug, 'v', rec['version'], {k: len(v) for k, v in docs.items()}, n, 'passages', 'translated' if abroad else '', flush=True)
     ctx = CTX.format(author=rec['author'], subject=rec['subject'], first=rec['props'][0], last=rec['props'][-1], n=len(whole), ids=IDS if abroad else '')
