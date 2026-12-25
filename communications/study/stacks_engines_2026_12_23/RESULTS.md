@@ -25,6 +25,8 @@ Why, by the judges' own account: the engine round has better distinctions (P7, P
 - The logical reading should stand beside a finished pillar as a separate critical reading. The other two engines are not worth running on every pillar.
 - Built 25 December: `scripts/pillar_critique.py read <slug>` then `deliver <slug>` here; `app/critique.py` and `app/static/theory_critique.html` in Stacks show it at `/theories/<slug>/critique`, linked from the pillar's header where a critique exists. It writes only `critique.json` in the lane. To undo: delete that file, or remove the two lines naming `critique` in Stacks' `app/main.py` and the one in `_links` of `app/theories.py`.
 
+Twelve pillars read on 25 December (Márkus 5, Ilyenkov 3, Ihde, Hubig, Ropohl, Echeverría). Claude's weekly allowance went from 80 to 83 per cent. 20 claimed errors in the pillars, 16 kept: four failed the check that the pillar's words and the text's words really contradict each other.
+
 ## Errors found in the live pillar (v7)
 - P17 says the passages give no estimate of how much prices and housing widen inequality. They do: white-collar families receive on average 50 per cent more price subsidy, and new living space costs the highest-income families about one-third less (*Dictatorship over Needs*, PDF p. 49; both quotations are in the lane's `findings.json`). Both revised copies repeat the error.
 - P1 reads "control over the direction and character of employment" (1982) as jobs. The 1983 text has "its employment", meaning the use of the surplus.

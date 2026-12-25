@@ -67,40 +67,65 @@ def foreign(T):
     t = ' '.join(x[len(x) // 3:len(x) // 3 + 20000] for x in T.values()).lower(); return len(re.findall(r'\b(the|of|and)\b', t)) / max(1, len(t.split())) < 0.07
 
 
+REF = r'\[((?:F\d+|T\d+)[^\]]*)\]'
 def sources(body, own, T, title, whole):
-    """Every quotation → the passage or the page it stands on, found by script; an id the writer gave is used where the words are a translation."""
+    """→ (quotations, references, unplaced). A quotation is found again by script in the lane's passages and texts; in an essay written over texts in
+    another language it takes the reference that closes its sentence ([F123], [T1 p. 45]) and carries the original beside it."""
     F, sq = {f['id']: f for f in own}, {}
     def marks(u):
         if u not in sq:
-            out, at, cur = [], [], (None, None); n = 0
+            out, at, cur, n = [], [], (None, None), 0
             for piece in re.split(r'(\[(?:p\. ?[\w–-]+ ?\| ?)?PDF p\. ?\d+\])', T[u]):
                 m = re.fullmatch(PAGE, piece)
-                if m: cur = (m.group(1), int(m.group(2))); at.append((n, cur)); continue
+                if m: cur = (m.group(1), int(m.group(2))); at.append((n, cur, len(''.join(out)))); continue
                 s = S.squash(re.sub(r'[\u00ad¬]\s*|-\s*\n\s*', '', piece)); out.append(s); n += len(s)
             sq[u] = (''.join(out), at)
         return sq[u]
     qf = [(S.squash(f['quote'].replace('\u00ad', '').replace('¬', '')), f) for f in own]
     def ref(u, pg, pdf, f=None): return {'uid': u, 'title': title.get(u, ''), 'when': (f or next((x for x in own if x['uid'] == u), {})).get('when') or (f or {}).get('year'), 'page': pg, 'pdf_page': pdf}
-    found, lost = {}, []
-    for m in re.finditer(r'["“]([^"“”]{3,}?)["”]((?:\s*\[(?:F\d+|T\d+ p\. ?\d+)[^\]]*\])?)', body):
-        q, given = m.group(1), m.group(2); parts = [S.squash(x) for x in re.split(r'…|\.\.\.|\[[^\]]*\]', q)]; parts = [p for p in parts if p]; long = max(parts, key=len) if parts else ''
-        if q in found or not long: continue
-        hit = None; g = re.search(r'F\d+', given); t = re.search(r'T(\d+) p\. ?(\d+)', given)
-        if g and g.group() in F: f = F[g.group()]; hit = ref(f['uid'], f.get('page'), f.get('pdf_page'), f) | {'original': f['quote']}
-        elif t and int(t.group(1)) <= len(whole): hit = ref(whole[int(t.group(1)) - 1], None, int(t.group(2)))
-        else:
-            f = next((f for s, f in qf if long in s), None)
-            if f: hit = ref(f['uid'], f.get('page'), f.get('pdf_page'), f)
-            for u in ([] if hit else [*whole, *(x for x in T if x not in whole)]):
-                s, at = marks(u); i = s.find(long)
-                if i >= 0: pg = next((c for n, c in reversed(at) if n <= i), (None, None)); hit = ref(u, *pg); break
-        if not hit and len(long) >= 36:      # a misprint or a scanning error inside the passage: one half of the quotation is enough to place it
-            for half in (long[:max(18, len(long) // 2)], long[-max(18, len(long) // 2):]):
-                u = next((u for u in [*whole, *(x for x in T if x not in whole)] if half in marks(u)[0]), None)
-                if u: s, at = marks(u); i = s.find(half); hit = ref(u, *next((c for n, c in reversed(at) if n <= i), (None, None))); break
-        if hit: found[q] = hit
-        else: lost.append(q)
-    return found, lost
+    def given(r):
+        g, m = re.search(r'F\d+', r), re.match(r'T(\d+)\D*?(PDF )?pp?\. ?(\d+)', r)
+        if g and g.group() in F: f = F[g.group()]; return ref(f['uid'], f.get('page'), f.get('pdf_page'), f) | {'original': f['quote']}
+        if m and int(m.group(1)) <= len(whole):
+            u, n = whole[int(m.group(1)) - 1], m.group(3); pages = [c for _, c, _ in marks(u)[1]]
+            return ref(u, *next((c for c in pages if not m.group(2) and c[0] == n), next((c for c in pages if c[1] == int(n)), (None, int(n)))))
+    def search(q):
+        parts = [x for x in (S.squash(x) for x in re.split(r'…|\.\.\.|\[[^\]]*\]', q)) if x]; long = max(parts, key=len) if parts else ''
+        if len(long) < 5: return None
+        f = next((f for s, f in qf if long in s), None)
+        if f: return ref(f['uid'], f.get('page'), f.get('pdf_page'), f)
+        halves = [long] + ([long[:max(18, len(long) // 2)], long[-max(18, len(long) // 2):]] if len(long) >= 36 else [])      # a misprint inside the passage: one half places it
+        for h in halves:
+            for u in [*whole, *(x for x in T if x not in whole)]:
+                s, at = marks(u); k = s.find(h)
+                if k >= 0: return ref(u, *next((c for n, c, _ in reversed(at) if n <= k), (None, None)))
+    found, refs, lost = {}, {}, []
+    for para in re.split(r'\n\s*\n', body):
+        for m in re.finditer(REF, para):
+            if given(m.group(1)): refs[m.group(1)] = given(m.group(1))
+        for m in re.finditer(r'"([^"]*)"', para):
+            q = m.group(1)
+            if q in found or len(S.squash(q)) < 5: continue
+            n = re.search(REF + r'|\[[^\]]*\bpp?\. ?\d[^\]]*\]|\[[^\]]*PDF ?\d[^\]]*\]', para[m.end():m.end() + 420])
+            if n and not n.group(1): continue      # the writer names the work and page in words: it stands in the text as written
+            if n and n.group(1) in refs: found[q] = refs[n.group(1)] | {'ref': n.group(1)}
+            elif len(S.squash(q)) < 14: continue      # a word or two: too short to say where it comes from
+            elif search(q): found[q] = search(q)
+            else: lost.append(q)
+    return found, refs, lost
+
+
+PROOF = """A reader wrote an essay on {author}'s theory of {subject}, answering a page about it (THE PAGE). Two things need checking before the essay is shown. All the author's texts, with their pages marked, are in the current folder: search them (Read, Grep) as much as you need.
+1. CORRECTIONS: places where the essay says the page reports the texts wrongly. For each, in order: `page_words` (the page's own words that make the error, copied exactly, one short stretch; empty if the page does not say it), `text_words` (the words of the text that show the error, copied exactly in their own language), `file` (the file they stand in), `holds` (true only if the page says it, the text contradicts it, and it matters to what the page claims), `why` (one sentence). Be strict: a page that says "the supplied passages do not show X" is wrong if the passages or texts do show X, not if they merely suggest it.
+2. TRANSLATIONS: quotations given in English beside the original passage they come from. List only those that the original does not support: words that are not there, a changed sense, or a quotation that belongs to another passage. For each: `quote` exactly as given, `problem`, `better` (a faithful translation of the same length to put in its place, or empty).
+Answer with one JSON object: {{"corrections": [{{"n": 1, "page_words": "", "text_words": "", "file": "", "holds": true, "why": ""}}], "translations": [{{"quote": "", "problem": "", "better": ""}}]}}"""
+def proof(d, rec, dig, found, T, whole):
+    corr = '\n'.join(f"{i}. {', '.join(c['props'])}: {c['error']} THE TEXT, AS THE ESSAY HAS IT: {c['text']}" for i, c in enumerate(dig['corrections'], 1)) or 'none'
+    pairs = '\n\n'.join(f'"{q}"\nORIGINAL: ' + (x.get('original') or f"file {x['uid'].replace(':', '_')}.txt, at [PDF p. {x['pdf_page']}]") for q, x in found.items() if x.get('ref')) or 'none'
+    a = S.js(S.opus(d / 'proof.json', 'You are an exact philologist.', PROOF.format(author=rec['author'], subject=rec['subject']) + f"\n\nTHE CORRECTIONS\n{corr}\n\nTHE TRANSLATIONS\n{pairs}\n\nTHE PAGE\n{rec['page']}", 'medium', folder=d / 'lane/texts'))
+    page, texts = S.squash(rec['page']), ''.join(S.squash(re.sub(r'[\u00ad¬]\s*|-\s*\n\s*', '', re.sub(PAGE, '', x))) for x in T.values())
+    for v in a['corrections']: v['page_held'], v['text_held'] = S.held(v['page_words'], page), S.held(v['text_words'], texts)
+    return a
 
 
 CEILING = 0.90      # of the week's Claude allowance: past it no new pillar is started (the user's own work comes first)
@@ -121,12 +146,24 @@ def read(slug):
     dig = S.js(S.opus(d / 'digest.json', 'You are exact.', DIGEST.format(author=rec['author'], subject=rec['subject']) + f"\n\nTHE PAGE\n\n{rec['page']}\n\nTHE ESSAY\n\n{essay}", 'medium'))
     extra = d / 'corrections_checked.json'      # corrections found and checked by hand, in the same shape
     if extra.exists(): dig['corrections'] += json.loads(extra.read_text(encoding='utf-8'))
-    head, body = essay.strip().split('\n', 1); found, lost = sources(body, own, T, title, whole)
+    fixes = d / 'edits.json'      # sentences settled by hand after the check: [{old, new}]
+    for e in json.loads(fixes.read_text(encoding='utf-8')) if fixes.exists() else []: assert essay.count(e['old']) == 1, e; essay = essay.replace(e['old'], e['new'])
+    head, body = essay.strip().split('\n', 1); found, refs, lost = sources(body, own, T, title, whole); checked = d / 'corrections_checked.json'
+    if checked.exists(): dig['corrections'] = json.loads(checked.read_text(encoding='utf-8'))      # settled by hand
+    elif dig['corrections'] or abroad:
+        a = proof(d, rec, dig, found, T, whole); ok = {v['n'] for v in a['corrections'] if v['holds'] and v['page_held'] and v['text_held']}
+        for v in a['corrections']: print('  CORRECTION', slug, v['n'], 'kept' if v['n'] in ok else 'DROPPED', json.dumps(v, ensure_ascii=False), flush=True)
+        dig['corrections'] = [c for i, c in enumerate(dig['corrections'], 1) if i in ok]
+        for v in a['translations']:
+            print('  TRANSLATION', slug, json.dumps(v, ensure_ascii=False), flush=True)
+            if v['better'] and body.count(f'"{v["quote"]}"') == 1: body = body.replace(f'"{v["quote"]}"', '"' + v['better'].strip('"').replace('"', "'") + '"')
+        found, refs, lost = sources(body, own, T, title, whole)
+    lost = [q for q in lost if S.squash(q) not in S.squash(rec['page'])]      # the pillar's own words, quoted back
     out = {'slug': slug, 'pillar_version': rec['version'], 'author': rec['author'], 'author_id': rec['author_id'], 'subject': rec['subject'], 'made': time.strftime('%Y-%m-%d'), 'engine': 'logical_reading',
-           'models': {'writer': S.OPUS, 'second reader': S.ASTRA}, 'title': head.lstrip('# ').strip(), **dig, 'body': body.strip(), 'sources': found, 'not_found': lost, 'translated': abroad,
+           'models': {'writer': S.OPUS, 'second reader': S.ASTRA}, 'title': head.lstrip('# ').strip(), **dig, 'body': body.strip(), 'sources': found, 'refs': refs, 'not_found': lost, 'translated': abroad,
            'read': {'passages': n, 'whole': [{'uid': u, 'title': title[u]} for u in whole]}}
     (d / 'critique.json').write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding='utf-8')
-    print('READY', slug, len(body.split()), 'words;', len(found), 'quotations placed,', len(lost), 'not found:', lost[:8], '|', len(dig['rows']), 'rows', len(dig['corrections']), 'corrections', flush=True)
+    print('READY', slug, len(body.split()), 'words;', len(found), 'quotations placed,', len(lost), 'not found:', lost, '|', len(dig['rows']), 'rows', len(dig['corrections']), 'corrections', flush=True)
 
 
 def deliver(slug):
