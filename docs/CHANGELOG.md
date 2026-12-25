@@ -5,6 +5,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added (2026-12-25, a critical reading beside a Stacks pillar)
+- [pillar_critique.py](scripts/pillar_critique.py): `logical_reading` on a finished Stacks theory, on the subscriptions; every quotation is given its passage and page by script; delivered to Stacks, which shows it at `/theories/<slug>/critique`.
+
 ### Added (2026-12-23, engines on the user's own material)
 - Two trials of the reading engines, on Varoufakis's books and on a Stacks theory pillar ([RESULTS.md](communications/study/stacks_engines_2026_12_23/RESULTS.md); scripts `scripts/study_stacks_engines_*_2026_12_23.py`). No service code changed.
 

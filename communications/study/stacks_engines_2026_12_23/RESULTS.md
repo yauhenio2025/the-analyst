@@ -23,10 +23,7 @@ Why, by the judges' own account: the engine round has better distinctions (P7, P
 ## Decision
 - Engine findings do **not** go into `revise`.
 - The logical reading should stand beside a finished pillar as a separate critical reading. The other two engines are not worth running on every pillar.
-- Not built into Stacks yet: `app/theories.py` on desktop-proper is uncommitted and was being edited by another session at 16:06 on the day.
-
-### To build it
-After `coldread`, run `logical_reading`'s four steps on the page, its passages and the main essays; check every quotation against the lane's texts; store as `data/theories/<slug>/reading.md` and show it as its own section, with links from the propositions it answers. It must not write to `propositions.json`.
+- Built 25 December: `scripts/pillar_critique.py read <slug>` then `deliver <slug>` here; `app/critique.py` and `app/static/theory_critique.html` in Stacks show it at `/theories/<slug>/critique`, linked from the pillar's header where a critique exists. It writes only `critique.json` in the lane. To undo: delete that file, or remove the two lines naming `critique` in Stacks' `app/main.py` and the one in `_links` of `app/theories.py`.
 
 ## Errors found in the live pillar (v7)
 - P17 says the passages give no estimate of how much prices and housing widen inequality. They do: white-collar families receive on average 50 per cent more price subsidy, and new living space costs the highest-income families about one-third less (*Dictatorship over Needs*, PDF p. 49; both quotations are in the lane's `findings.json`). Both revised copies repeat the error.

@@ -2,6 +2,18 @@
 
 > Auto-maintained by Claude Code. Last updated: 2026-12-22
 
+
+## Readings for Stacks
+
+### Critical reading beside a theory pillar
+- **Status**: Active
+- **Description**: Runs the logical reading engine on a finished Stacks theory and delivers a critique with checked quotations. Uses the Claude and Codex subscriptions, no API.
+- **Entry Points**:
+  - `scripts/pillar_critique.py` - `read <slug>`, `deliver <slug>`
+  - Stacks: `app/critique.py`, `app/static/theory_critique.html` - the page
+- **Dependencies**: `logical_reading`, `scripts/study_stacks_engines_2026_12_23.py` (the model calls), ssh to desktop-proper and mac-studio
+- **Added**: 2026-12-25
+
 ## Adaptive Analysis Orchestrator
 
 ### Analysis Objectives
